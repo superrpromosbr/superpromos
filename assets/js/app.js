@@ -109,6 +109,19 @@
     }));
   }
 
+  /* ---------- Promoções novas (postadas há menos de 10 horas) ---------- */
+  var HORAS_NOVA = 10;
+  function horasDesdePost(p) {
+    if (!p.data || String(p.data).indexOf("T") < 0) return null; // só conta quem tem hora da postagem
+    var d = new Date(p.data);
+    return isNaN(d) ? null : (Date.now() - d.getTime()) / 36e5;
+  }
+  function ehNova(p) { var h = horasDesdePost(p); return h !== null && h >= -0.1 && h < HORAS_NOVA; }
+  function textoHa(p) {
+    var h = horasDesdePost(p), m = Math.max(1, Math.round(h * 60));
+    return m < 60 ? "há " + m + " min" : "há " + Math.floor(m / 60) + " h";
+  }
+
   /* ---------- Pedaços de HTML ---------- */
   function foto(p) {
     var emoji = EMOJI[p.categoria] || "🛍️";
@@ -133,7 +146,7 @@
     var l = L(p);
     return '<div class="card">' +
       '<a class="foto" href="' + esc(linkLoja(p)) + '" target="_blank" rel="sponsored noopener" title="Ver produto ' + esc(l.na) + '" aria-label="Ver ' + esc(p.titulo) + " " + esc(l.na) + '">' +
-      '<span class="selo-loja">' + esc(l.nome) + "</span>" + foto(p) + "</a>" +
+      '<span class="selo-loja">' + esc(l.nome) + "</span>" + (ehNova(p) ? '<span class="selo-novo">NOVA · ' + textoHa(p) + "</span>" : "") + foto(p) + "</a>" +
       '<a class="info" href="' + linkInterno(p) + '"><span class="cat">' + esc(p.categoria || "Ofertas") + "</span>" +
       "<h3>" + esc(p.titulo) + "</h3>" +
       '<div class="rodape-card"><div>' + blocoPreco(p) + '</div><span class="seta">›</span></div>' +
@@ -210,6 +223,15 @@
     };
 
     var ordenados = P.slice().sort(function (a, b) { return (b.data || "").localeCompare(a.data || ""); });
+    // Aba "Promoções mais novas": só o que foi postado há menos de 10 horas.
+    // Depois disso a oferta continua em "Todas as ofertas" (por ordem de postagem) e na guia da categoria.
+    var novas = ordenados.filter(ehNova);
+    var secNovas = document.getElementById("secao-novas");
+    if (secNovas) {
+      if (novas.length && !busca) { document.getElementById("novas").innerHTML = novas.map(card).join(""); secNovas.style.display = ""; }
+      else secNovas.style.display = "none";
+    }
+
     var dest = ordenados.filter(function (p) { return p.destaque; });
     var destEl = document.getElementById("destaques");
     if (dest.length && !busca) { destEl.innerHTML = dest.slice(0, 6).map(card).join(""); document.getElementById("secao-destaques").style.display = ""; }

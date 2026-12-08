@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Postar ofertas | Super Promos BR</title>
-<link rel="stylesheet" href="assets/css/style.css?v=mxesfruq">
+<link rel="stylesheet" href="assets/css/style.css?v=novas10h">
 <style>
   .painel{display:grid;grid-template-columns:440px 1fr;gap:20px;margin:20px auto}
   .caixa{background:#fff;border-radius:18px;padding:20px;box-shadow:var(--sombra)}
@@ -160,9 +160,9 @@
   </div>
 </main>
 <footer class="rodape" id="rodape"></footer>
-<script src="assets/js/config.js?v=mxesfruq"></script>
-<script src="assets/js/products.js?v=mxesfruq"></script>
-<script src="assets/js/app.js?v=mxesfruq"></script>
+<script src="assets/js/config.js?v=novas10h"></script>
+<script src="assets/js/products.js?v=novas10h"></script>
+<script src="assets/js/app.js?v=novas10h"></script>
 <script>
 (function(){
   var S = window.SITE, SP = window.SuperPromos, CM = "superpromos_modo", CS = "superpromos_senha";
@@ -336,7 +336,7 @@
     if ($("f-cupom").value.trim()) p.cupom = $("f-cupom").value.trim();
     if ($("f-desc").value.trim()) p.descricao = $("f-desc").value.trim();
     p.id = idUnico(slug($("f-id").value || titulo), editando);
-    p.data = antigo.data || new Date().toISOString().slice(0,10);
+    p.data = antigo.data || new Date().toISOString(); // data e hora da postagem (o servidor confirma)
 
     var bt = pendente ? $("salvar-pend") : $("salvar"), txt = bt.textContent; bt.disabled = true; bt.textContent = "Salvando…";
     enviar({ op: "salvar", produto: p, idAntigo: editando, pendente: pendente },

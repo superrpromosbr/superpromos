@@ -18,29 +18,46 @@
   Regras seguidas: preço guardado no máximo 30 min (a Amazon permite até 1h), imagem nunca é
   copiada — o site sempre mostra o endereço que a API devolve.
 */
-const TOKEN_URL = "https://api.amazon.com/auth/o2/token";      // região NA (inclui Brasil)
 const API_URL = "https://creatorsapi.amazon/catalog/v1/getItems";
 const MARKETPLACE = "www.amazon.com.br";
 const CACHE_SEGUNDOS = 1800; // 30 min: preço sempre com menos de 1h
 
-let tokenCache = { valor: null, expira: 0 };
+let tokenCache = { valor: null, expira: 0, versao: "" };
 
-async function pegarToken(env) {
-  if (tokenCache.valor && Date.now() < tokenCache.expira) return tokenCache.valor;
-  const r = await fetch(TOKEN_URL, {
+// Credenciais novas (versão 3.1, Login with Amazon) e antigas (2.1, Cognito) — ambas da região NA, que inclui o Brasil.
+// Se CREATORS_VERSION não for informado, tenta 3.1 e, se a Amazon recusar, tenta 2.1.
+async function tokenV3(id, segredo) {
+  const r = await fetch("https://api.amazon.com/auth/o2/token", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      grant_type: "client_credentials",
-      client_id: env.CREATORS_CLIENT_ID,
-      client_secret: env.CREATORS_CLIENT_SECRET,
-      scope: "creatorsapi::default"
-    })
+    body: JSON.stringify({ grant_type: "client_credentials", client_id: id, client_secret: segredo, scope: "creatorsapi::default" })
   });
-  if (!r.ok) throw new Error("Falha ao autenticar na Amazon (" + r.status + "): " + (await r.text()).slice(0, 300));
-  const j = await r.json();
-  tokenCache = { valor: j.access_token, expira: Date.now() + ((j.expires_in || 3600) - 120) * 1000 };
-  return tokenCache.valor;
+  return { ok: r.ok, status: r.status, texto: await r.text() };
+}
+async function tokenV2(id, segredo) {
+  const r = await fetch("https://creatorsapi.auth.us-east-1.amazoncognito.com/oauth2/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", "Authorization": "Basic " + btoa(id + ":" + segredo) },
+    body: "grant_type=client_credentials&scope=creatorsapi/default"
+  });
+  return { ok: r.ok, status: r.status, texto: await r.text() };
+}
+async function pegarToken(env) {
+  if (tokenCache.valor && Date.now() < tokenCache.expira) return tokenCache;
+  const id = String(env.CREATORS_CLIENT_ID || "").trim(), segredo = String(env.CREATORS_CLIENT_SECRET || "").trim();
+  const pedida = String(env.CREATORS_VERSION || "").trim();
+  const ordem = pedida.startsWith("2") ? ["2.1"] : pedida.startsWith("3") ? ["3.1"] : ["3.1", "2.1"];
+  let ultimo = null;
+  for (const v of ordem) {
+    const r = v === "2.1" ? await tokenV2(id, segredo) : await tokenV3(id, segredo);
+    if (r.ok) {
+      const j = JSON.parse(r.texto);
+      tokenCache = { valor: j.access_token, versao: v, expira: Date.now() + ((j.expires_in || 3600) - 120) * 1000 };
+      return tokenCache;
+    }
+    ultimo = r;
+  }
+  throw new Error("Falha ao autenticar na Amazon (" + ultimo.status + "): " + ultimo.texto.slice(0, 300));
 }
 
 function simplificar(item) {
@@ -130,12 +147,12 @@ export async function onRequestGet(context) {
   if (emCache) return emCache;
 
   try {
-    const token = await pegarToken(env);
+    const tk = await pegarToken(env);
     const tag = env.AMAZON_TAG || "superrpromosbr-20"; // ID de rastreamento do site
     const r = await fetch(API_URL, {
       method: "POST",
       headers: {
-        "Authorization": "Bearer " + token,
+        "Authorization": "Bearer " + tk.valor + (tk.versao === "2.1" ? ", Version 2.1" : ""),
         "Content-Type": "application/json",
         "x-marketplace": MARKETPLACE
       },

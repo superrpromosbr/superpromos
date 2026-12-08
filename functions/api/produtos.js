@@ -76,7 +76,8 @@ function asinDeUrl(u) {
   return m ? m[1].toUpperCase() : "";
 }
 // Segue os redirecionamentos de um link curto da Amazon (só domínios da Amazon) até achar o ASIN
-async function resolver(link) {
+async function resolver(link, passos) {
+  passos = passos || [];
   let atual = link;
   for (let i = 0; i < 5; i++) {
     let u;
@@ -86,7 +87,13 @@ async function resolver(link) {
     if (achado) return achado;
     const r = await fetch(u.toString(), { method: "GET", redirect: "manual", headers: { "User-Agent": "Mozilla/5.0 (SuperPromosBR link checker)" } });
     const prox = r.headers.get("location");
-    if (!prox) return "";
+    passos.push(r.status + " " + u.hostname + " -> " + String(prox || "").slice(0, 120));
+    if (!prox) {
+      // alguns links curtos respondem com uma página que contém o endereço do produto
+      const corpo = (await r.text()).slice(0, 50000);
+      const m = corpo.match(/amazon\.com\.br\/[^"'\s<>]*?\/(?:dp|gp\/product)\/([A-Z0-9]{10})/i);
+      return m ? m[1].toUpperCase() : "";
+    }
     atual = new URL(prox, u).toString();
   }
   return asinDeUrl(atual);
@@ -104,7 +111,8 @@ export async function onRequestGet(context) {
 
   if (url.searchParams.get("status")) return json({ configurado });
   if (url.searchParams.get("resolver")) {
-    try { return json({ asin: await resolver(url.searchParams.get("resolver")) }); }
+    const passos = [];
+    try { const asin = await resolver(url.searchParams.get("resolver"), passos); return json({ asin, passos }); }
     catch (e) { return json({ asin: "", erro: String(e.message || e) }); }
   }
   if (!configurado) return json({ erro: "API não configurada. Adicione CREATORS_CLIENT_ID e CREATORS_CLIENT_SECRET na Cloudflare." }, 503);

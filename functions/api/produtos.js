@@ -82,7 +82,7 @@ async function resolver(link, passos) {
   for (let i = 0; i < 5; i++) {
     let u;
     try { u = new URL(atual); } catch (e) { return ""; }
-    if (!/(^|\.)(link\.amazon|amzn\.to|amazon\.com\.br|a\.co)$/i.test(u.hostname)) return "";
+    if (!/(^|\.)(link\.amazon|amzlinks\.in|amzn\.to|amazon\.com\.br|a\.co)$/i.test(u.hostname)) return "";
     const achado = asinDeUrl(u.pathname);
     if (achado) return achado;
     const r = await fetch(u.toString(), { method: "GET", redirect: "manual", headers: { "User-Agent": "Mozilla/5.0 (SuperPromosBR link checker)" } });

@@ -76,7 +76,7 @@
   <section class="caixa config">
     <h2>⚙️ Configurações de postagem <span id="api-status" class="status neutro">verificando API…</span></h2>
     <div class="modos">
-      <label class="modo" id="modo-manual"><input type="radio" name="modo" value="manual"><span><b>Sem API (manual)</b>Você preenche link, título, imagem e preço.</span></label>
+      <label class="modo" id="modo-manual"><input type="radio" name="modo" value="manual"><span><b>Sem API (manual)</b>Você preenche link, título e imagem. O preço só aparece quando a API estiver liberada.</span></label>
       <label class="modo" id="modo-api"><input type="radio" name="modo" value="api"><span><b>Com API da Amazon</b>Você cola só o link: título, foto e preço vêm sozinhos e o preço se atualiza.</span></label>
     </div>
   </section>
@@ -217,6 +217,7 @@
     // teste de verdade com a Amazon
     return fetch("api/produtos?teste=1").then(function(r){ return r.json(); }).then(function(t){
       if (t && t.ok) { st.textContent = "API conectada ✓ preço e foto automáticos"; st.className = "status ok"; apiOk = true; }
+      else if (t && /AssociateNotEligible/.test(t.detalhe || "")) { st.textContent = "Chaves OK ✓ · aguardando a Amazon liberar a conta (10 vendas em 30 dias)"; st.className = "status nok"; st.title = t.erro || ""; }
       else { st.textContent = "API: " + ((t && t.erro) || "sem resposta"); st.className = "status nok"; st.title = (t && t.detalhe) || ""; }
     });
   }).catch(function(){ st.textContent = "API indisponível"; st.className = "status nok"; });

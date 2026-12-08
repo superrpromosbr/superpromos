@@ -68,7 +68,8 @@
   function linkAmazon(p) {
     if (p.linkApi) return p.linkApi; // link oficial devolvido pela API (não editar)
     var tag = S.tagAmazon;
-    if (p.asin) return "https://www.amazon.com.br/dp/" + encodeURIComponent(p.asin.trim()) + "?tag=" + tag;
+    // link curto do SiteStripe (já tem a tag do site) vem antes do link montado pelo código do produto
+    if (p.asin && !p.url) return "https://www.amazon.com.br/dp/" + encodeURIComponent(p.asin.trim()) + "?tag=" + tag;
     try {
       var u = new URL(p.url);
       // links curtos amzn.to já trazem a tag dentro; os demais recebem a sua tag
@@ -83,7 +84,8 @@
 
   /* ---------- Modo API: busca dados atualizados ---------- */
   function carregarApi() {
-    var comApi = P.filter(function (p) { return p.api && p.asin; });
+    // Toda oferta da Amazon com código (ASIN) busca preço, foto e título na API oficial, se ela estiver ligada
+    var comApi = P.filter(function (p) { return p.asin && lojaDe(p) === "amazon"; });
     if (!comApi.length || location.protocol === "file:") return Promise.resolve();
     var lotes = [];
     for (var i = 0; i < comApi.length; i += 10) lotes.push(comApi.slice(i, i + 10));
@@ -94,7 +96,8 @@
           if (!j || !j.itens) return;
           j.itens.forEach(function (it) {
             P.forEach(function (p) {
-              if (!p.api || p.asin !== it.asin) return;
+              if (p.asin !== it.asin) return;
+              p.api = true;
               if (it.titulo && !p.tituloFixo) p.titulo = it.titulo;
               if (it.imagem) p.imagem = it.imagem;
               if (it.link) p.linkApi = it.link;

@@ -12,6 +12,11 @@
   Rotas:
     GET /api/produtos?status=1         -> diz se as chaves estão configuradas
     GET /api/produtos?asins=B0X,B0Y    -> dados de até 10 produtos (título, imagem, preço, link)
+    GET /api/produtos?teste=1          -> testa de verdade a conexão com a Amazon (sem cache)
+    GET /api/produtos?resolver=URL     -> descobre o código (ASIN) de um link curto link.amazon / amzn.to
+
+  Regras seguidas: preço guardado no máximo 30 min (a Amazon permite até 1h), imagem nunca é
+  copiada — o site sempre mostra o endereço que a API devolve.
 */
 const TOKEN_URL = "https://api.amazon.com/auth/o2/token";      // região NA (inclui Brasil)
 const API_URL = "https://creatorsapi.amazon/catalog/v1/getItems";
@@ -66,15 +71,46 @@ function json(dados, status, cacheSeg) {
   });
 }
 
+function asinDeUrl(u) {
+  const m = String(u || "").match(/\/(?:dp|gp\/product|gp\/aw\/d|product)\/([A-Z0-9]{10})/i);
+  return m ? m[1].toUpperCase() : "";
+}
+// Segue os redirecionamentos de um link curto da Amazon (só domínios da Amazon) até achar o ASIN
+async function resolver(link) {
+  let atual = link;
+  for (let i = 0; i < 5; i++) {
+    let u;
+    try { u = new URL(atual); } catch (e) { return ""; }
+    if (!/(^|\.)(link\.amazon|amzn\.to|amazon\.com\.br|a\.co)$/i.test(u.hostname)) return "";
+    const achado = asinDeUrl(u.pathname);
+    if (achado) return achado;
+    const r = await fetch(u.toString(), { method: "GET", redirect: "manual", headers: { "User-Agent": "Mozilla/5.0 (SuperPromosBR link checker)" } });
+    const prox = r.headers.get("location");
+    if (!prox) return "";
+    atual = new URL(prox, u).toString();
+  }
+  return asinDeUrl(atual);
+}
+function erroAmigavel(status, texto) {
+  if (/AssociateNotEligible|NotEligible/i.test(texto)) return "Sua conta ainda não foi liberada pela Amazon para a API (exige 10 vendas qualificadas nos últimos 30 dias; a análise pode levar até 48h).";
+  if (status === 401 || /invalid_client|Unauthorized/i.test(texto)) return "Chaves recusadas pela Amazon. Confira CREATORS_CLIENT_ID e CREATORS_CLIENT_SECRET na Cloudflare.";
+  return "A Amazon recusou o pedido (" + status + ").";
+}
+
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   const configurado = !!(env.CREATORS_CLIENT_ID && env.CREATORS_CLIENT_SECRET);
 
   if (url.searchParams.get("status")) return json({ configurado });
+  if (url.searchParams.get("resolver")) {
+    try { return json({ asin: await resolver(url.searchParams.get("resolver")) }); }
+    catch (e) { return json({ asin: "", erro: String(e.message || e) }); }
+  }
   if (!configurado) return json({ erro: "API não configurada. Adicione CREATORS_CLIENT_ID e CREATORS_CLIENT_SECRET na Cloudflare." }, 503);
 
-  const asins = (url.searchParams.get("asins") || "")
+  const teste = !!url.searchParams.get("teste");
+  const asins = (teste ? "B0DXR7GNWJ" : (url.searchParams.get("asins") || ""))
     .split(",").map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z0-9]{10}$/.test(s));
   const unicos = [...new Set(asins)].slice(0, 10);
   if (!unicos.length) return json({ erro: "Informe ?asins=CODIGO (até 10, separados por vírgula)." }, 400);
@@ -82,12 +118,12 @@ export async function onRequestGet(context) {
   // cache na borda da Cloudflare (economiza chamadas à Amazon)
   const cache = caches.default;
   const chave = new Request(url.origin + "/api/produtos?asins=" + unicos.sort().join(","));
-  const emCache = await cache.match(chave);
+  const emCache = teste ? null : await cache.match(chave);
   if (emCache) return emCache;
 
   try {
     const token = await pegarToken(env);
-    const tag = env.AMAZON_TAG || "zerumigo0d-20";
+    const tag = env.AMAZON_TAG || "superrpromosbr-20"; // ID de rastreamento do site
     const r = await fetch(API_URL, {
       method: "POST",
       headers: {
@@ -104,13 +140,15 @@ export async function onRequestGet(context) {
       })
     });
     const texto = await r.text();
-    if (!r.ok) return json({ erro: "A Amazon recusou o pedido (" + r.status + ")", detalhe: texto.slice(0, 500) }, 502);
+    if (!r.ok) return json({ erro: erroAmigavel(r.status, texto), detalhe: texto.slice(0, 500) }, 502);
     const j = JSON.parse(texto);
     const itens = (((j.itemResults || {}).items) || []).map(simplificar);
+    if (teste) return json({ ok: itens.length > 0, exemplo: itens[0] || null, erros: j.errors || [] });
     const resp = json({ atualizadoEm: new Date().toISOString(), itens, erros: j.errors || [] }, 200, CACHE_SEGUNDOS);
     context.waitUntil(cache.put(chave, resp.clone()));
     return resp;
   } catch (e) {
-    return json({ erro: String(e.message || e) }, 500);
+    const m = String(e.message || e);
+    return json({ erro: /autenticar/.test(m) ? erroAmigavel(401, m) : m, detalhe: m.slice(0, 300) }, 500);
   }
 }

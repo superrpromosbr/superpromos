@@ -165,7 +165,7 @@ export async function onRequestGet(context) {
       })
     });
     const texto = await r.text();
-    if (!r.ok) return json({ erro: erroAmigavel(r.status, texto), detalhe: texto.slice(0, 500) }, 502);
+    if (!r.ok) return json({ erro: erroAmigavel(r.status, texto), statusAmazon: r.status, detalhe: texto.slice(0, 500) }, 200); // 200: a Cloudflare troca respostas 502 pela página de erro dela
     const j = JSON.parse(texto);
     const itens = (((j.itemResults || {}).items) || []).map(simplificar);
     if (teste) return json({ ok: itens.length > 0, exemplo: itens[0] || null, erros: j.errors || [] });

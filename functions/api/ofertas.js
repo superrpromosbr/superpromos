@@ -115,6 +115,11 @@ export async function onRequestPost({ request, env }) {
       const p = Object.assign({}, corpo.produto || {});
       if (corpo.pendente) p.oculto = true; else delete p.oculto;
       const pos = lista.findIndex((x) => x.id === (corpo.idAntigo || p.id));
+      // Data/hora da postagem: definida pelo servidor quando a oferta vai ao ar; editar não muda a data
+      const antes = pos >= 0 ? lista[pos] : null;
+      if (p.oculto) p.data = antes && antes.data ? antes.data : new Date().toISOString();
+      else if (!antes || antes.oculto) p.data = new Date().toISOString();
+      else p.data = antes.data || new Date().toISOString();
       const outros = lista.filter((_, i) => i !== pos);
       let base = p.id, id = base, n = 2;
       while (outros.some((x) => x.id === id)) id = (base + "-" + n++).slice(0, 80);
@@ -125,7 +130,8 @@ export async function onRequestPost({ request, env }) {
       if (pos >= 0) lista.splice(pos, 1);
     } else if (corpo.op === "publicar") {
       const ids = Array.isArray(corpo.ids) ? corpo.ids : null;
-      lista.forEach((x) => { if (!ids || ids.includes(x.id)) delete x.oculto; });
+      const agora = new Date().toISOString();
+      lista.forEach((x) => { if (x.oculto && (!ids || ids.includes(x.id))) { delete x.oculto; x.data = agora; } });
     } else throw new Error("Operação desconhecida.");
     return json(await gravar(env, lista));
   } catch (e) {

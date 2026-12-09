@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Postar ofertas | Super Promos BR</title>
 <link rel="stylesheet" href="assets/css/style.css?v=novas10h">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@500;600;800;900&display=swap">
 <style>
   .painel{display:grid;grid-template-columns:440px 1fr;gap:20px;margin:20px auto}
   .caixa{background:#fff;border-radius:18px;padding:20px;box-shadow:var(--sombra)}
@@ -114,6 +116,7 @@
       </div>
 
       <label class="check"><input type="checkbox" id="f-dest"> ⚡ Mostrar em “Ofertas em destaque”</label>
+      <label class="check"><input type="checkbox" id="f-story" checked> 📸 Gerar story do Instagram ao publicar</label>
 
       <details>
         <summary>Mais opções (categoria, descrição, cupom…)</summary>
@@ -163,6 +166,7 @@
 <script src="assets/js/config.js?v=novas10h"></script>
 <script src="assets/js/products.js?v=novas10h"></script>
 <script src="assets/js/app.js?v=novas10h"></script>
+<script src="assets/js/story.js?v=novas10h"></script>
 <script>
 (function(){
   var S = window.SITE, SP = window.SuperPromos, CM = "superpromos_modo", CS = "superpromos_senha";
@@ -261,6 +265,7 @@
         '<div class="txt"><b>' + esc(p.titulo) + "</b><small>" + estado + esc(p.categoria||"Ofertas") + " · " + info + (p.destaque?" · ⚡":"") + "</small></div>" +
         '<div class="acoes">' +
         (p.oculto ? '<button class="btn btn-p mini" data-pub="'+esc(p.id)+'">🚀 Publicar</button>' : '<button class="btn btn-p mini" data-copiar="'+esc(linkPublico(p))+'">🔗 Link p/ postar</button>') +
+        '<button class="btn btn-sec mini" data-story="'+esc(p.id)+'">📸 Story</button>' +
         '<button class="btn btn-sec mini" data-ed="'+esc(p.id)+'">Editar</button><button class="btn btn-sec mini" data-del="'+esc(p.id)+'">Apagar</button></div></div>';
     }).join("") || '<p class="dica">Nenhuma oferta ainda.</p>';
   }
@@ -344,15 +349,23 @@
       pendente ? "💾 Salva como pendente (no servidor)" : "✅ Publicada! Já está no site")
       .then(function(j){
         var salvo = j.produtos.filter(function(x){ return x.titulo === p.titulo; })[0] || p;
-        limpar();
+        var querStory = $("f-story").checked;
+        limpar(); $("f-story").checked = querStory;
         if (!pendente && navigator.clipboard) navigator.clipboard.writeText(linkPublico(salvo)).then(function(){ SP.toast("✅ Publicada! Link copiado: " + linkPublico(salvo)); }, function(){});
+        if (!pendente && querStory) abrirStory(salvo);
       }, function(){})
       .then(function(){ bt.disabled = false; bt.textContent = txt; });
   });
 
   $("cancelar").onclick = limpar;
+  function abrirStory(p){
+    if (!p || !window.StoryGen) return;
+    StoryGen.abrir(p, { loja: SP.lojaDe(p), link: linkPublico(p) });
+  }
   $("lista-adm").addEventListener("click", function(e){
     var b = e.target.closest("button"); if (!b) return;
+    var story = b.getAttribute("data-story");
+    if (story) { abrirStory(achar(story)); return; }
     var ed = b.getAttribute("data-ed"), del = b.getAttribute("data-del"), pub = b.getAttribute("data-pub"), cp = b.getAttribute("data-copiar");
     // "Link p/ postar" é copiado pelo app.js (data-copiar)
     if (pub) enviar({ op: "publicar", ids: [pub] }, "✅ Publicada! Já está no site");

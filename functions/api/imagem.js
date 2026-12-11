@@ -1,10 +1,10 @@
 /*
-  Repassa a foto do produto (Amazon / Mercado Livre) para o gerador de Story do painel.
+  Repassa a foto do produto (Amazon / Mercado Livre / Shopee / Magalu) para o gerador de Story do painel.
   O navegador só consegue montar a imagem do story com fotos do próprio site; por isso
   a foto passa por aqui. Nada é guardado: a foto é buscada na loja na hora.
   GET /api/imagem?url=https://m.media-amazon.com/images/I/....jpg
 */
-const PERMITIDOS = /^(m\.media-amazon\.com|images-na\.ssl-images-amazon\.com|images-amazon\.com|([a-z0-9-]+\.)*mlstatic\.com)$/i;
+const PERMITIDOS = /^(m\.media-amazon\.com|images-na\.ssl-images-amazon\.com|images-amazon\.com|([a-z0-9-]+\.)*mlstatic\.com|([a-z0-9-]+\.)*susercontent\.com|([a-z0-9-]+\.)*shopee\.com\.br|([a-z0-9-]+\.)*mlcdn\.com\.br|([a-z0-9-]+\.)*magazineluiza\.com\.br)$/i;
 
 export async function onRequestGet({ request }) {
   const alvo = new URL(request.url).searchParams.get("url") || "";

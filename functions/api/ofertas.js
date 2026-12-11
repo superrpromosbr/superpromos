@@ -23,13 +23,18 @@ function limparDescricao(t) {
 }
 // Mercado Livre: só links do próprio Mercado Livre (meli.la/..., mercadolivre.com/sec/..., mercadolivre.com.br/...), sem encurtadores de terceiros
 const ML = /^https:\/\/(([a-z0-9-]+\.)*mercadolivre\.com(\.br)?|meli\.la)\//i;
+// Shopee: link do painel de afiliados (s.shopee.com.br/..., shope.ee/...) ou da página do produto
+const SHOPEE = /^https:\/\/(([a-z0-9-]+\.)*shopee\.com\.br|shope\.ee)\//i;
+// Magalu (Parceiro Magalu): magazinevoce.com.br/sua-loja/..., divulgador.magalu.com/..., magazineluiza.com.br/...
+const MAGALU = /^https:\/\/([a-z0-9-]+\.)*(magazinevoce\.com\.br|magazineluiza\.com\.br|magalu\.com(\.br)?)\//i;
+function lojaDoLink(u) { return ML.test(u) ? "mercadolivre" : SHOPEE.test(u) ? "shopee" : MAGALU.test(u) ? "magalu" : "amazon"; }
 function sanear(lista) {
   return (lista || []).map((p) => {
     const o = {};
     for (const c of CAMPOS) if (p[c] !== undefined && p[c] !== null && p[c] !== "") o[c] = p[c];
     if (o.descricao) { o.descricao = limparDescricao(o.descricao); if (!o.descricao) delete o.descricao; }
-    o.loja = ML.test(o.url || "") ? "mercadolivre" : "amazon";
-    if (o.loja === "mercadolivre") { delete o.asin; delete o.api; }
+    o.loja = lojaDoLink(o.url || "");
+    if (o.loja !== "amazon") { delete o.asin; delete o.api; }
     if (o.oculto !== true) delete o.oculto;
     if (o.tipo !== "cupom") { delete o.tipo; delete o.cupomDesconto; delete o.cupomRegras; }
     else if (!o.cupom) delete o.tipo;
@@ -65,7 +70,7 @@ function limpar(lista) {
     ids.add(o.id);
     if (!o.titulo) throw new Error("Oferta sem título: " + o.id);
     if (!o.asin && !o.url) throw new Error("Oferta sem link: " + o.id);
-    if (o.url && !/^https:\/\/([a-z0-9-]+\.)*(amazon\.com\.br|amzn\.to|link\.amazon)\//i.test(o.url) && !ML.test(o.url)) throw new Error("Link que não é da Amazon nem do Mercado Livre: " + o.id);
+    if (o.url && !/^https:\/\/([a-z0-9-]+\.)*(amazon\.com\.br|amzn\.to|link\.amazon)\//i.test(o.url) && !ML.test(o.url) && !SHOPEE.test(o.url) && !MAGALU.test(o.url)) throw new Error("Link que não é da Amazon, Mercado Livre, Shopee ou Magalu: " + o.id);
     if (ML.test(o.url || "")) {
       const u = new URL(o.url);
       if (/^(lista|listado)\./i.test(u.hostname) || u.pathname === "/" || u.pathname === "") throw new Error("Link do Mercado Livre precisa ser de um produto (não de busca/página inicial): " + o.id);

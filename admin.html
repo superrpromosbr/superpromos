@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Postar ofertas | Super Promos BR</title>
-<link rel="stylesheet" href="assets/css/style.css?v=logo1">
+<link rel="stylesheet" href="assets/css/style.css?v=lojas4">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@500;600;800;900&display=swap">
 <style>
@@ -107,10 +107,10 @@
         <div class="dica">Escreva o cupom exatamente como a loja informa. O link abaixo pode ser do produto ou da página do cupom na loja.</div>
       </div>
 
-      <label>Link de afiliado (Amazon ou Mercado Livre) *</label>
-      <input id="f-link" inputmode="url" placeholder="Amazon: link.amazon/... · Mercado Livre: meli.la/..." required>
+      <label>Link de afiliado (Amazon, Mercado Livre, Shopee ou Magalu) *</label>
+      <input id="f-link" inputmode="url" placeholder="link.amazon/... · meli.la/... · s.shopee.com.br/... · magazinevoce.com.br/..." required>
       <div class="dica" id="loja-detectada"></div>
-      <div class="dica">Amazon: link curto do SiteStripe (sua tag <b id="tag"></b> é garantida). Mercado Livre: link gerado na Central de Afiliados (meli.la/...).</div>
+      <div class="dica">Amazon: link curto do SiteStripe (sua tag <b id="tag"></b> é garantida). Mercado Livre: link da Central de Afiliados (meli.la/...). Shopee: link do painel de afiliados (s.shopee.com.br/...). Magalu: link da sua loja Parceiro Magalu (magazinevoce.com.br/... ou divulgador.magalu.com/...).</div>
 
       <!-- MODO API -->
       <div class="so-api">
@@ -126,7 +126,7 @@
       <!-- MODO MANUAL -->
       <div class="so-manual">
         <label>Link da imagem</label>
-        <input id="f-img" inputmode="url" placeholder="https://m.media-amazon.com/... ou https://http2.mlstatic.com/...">
+        <input id="f-img" inputmode="url" placeholder="Endereço da foto do produto (clique com o botão direito na foto → copiar endereço)">
         <div class="dica">No SiteStripe: botão “Imagem” → copie o endereço da imagem.</div>
         <div class="linha" style="display:none">
           <div><label>Preço</label><input id="f-preco" placeholder="R$ 199,90"></div>
@@ -183,10 +183,10 @@
   </div>
 </main>
 <footer class="rodape" id="rodape"></footer>
-<script src="assets/js/config.js?v=logo1"></script>
-<script src="assets/js/products.js?v=logo1"></script>
-<script src="assets/js/app.js?v=logo1"></script>
-<script src="assets/js/story.js?v=logo1"></script>
+<script src="assets/js/config.js?v=lojas4"></script>
+<script src="assets/js/products.js?v=lojas4"></script>
+<script src="assets/js/app.js?v=lojas4"></script>
+<script src="assets/js/story.js?v=lojas4"></script>
 <script>
 (function(){
   var S = window.SITE, SP = window.SuperPromos, CM = "superpromos_modo", CS = "superpromos_senha";
@@ -257,7 +257,7 @@
   // descobre o código do produto (ASIN) de um link curto da Amazon
   function resolverAsin(link){
     var a = asinDe(link);
-    if (a || ehML(link)) return Promise.resolve(a);
+    if (a || outraLoja(link)) return Promise.resolve(a);
     return fetch("api/produtos?resolver=" + encodeURIComponent(link)).then(function(r){ return r.json(); }).then(function(j){ return (j && j.asin) || ""; }).catch(function(){ return ""; });
   }
 
@@ -265,7 +265,11 @@
   function esc(s){ return String(s||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
   function asinDe(link){ var m = link.match(/\/(?:dp|gp\/product|gp\/aw\/d|product)\/([A-Z0-9]{10})/i); return m ? m[1].toUpperCase() : ""; }
   function ehML(l){ return /^https:\/\/(([a-z0-9-]+\.)*mercadolivre\.com(\.br)?|meli\.la)\//i.test(l); }
-  function linkValido(l){ return /^https?:\/\/([a-z0-9-]+\.)*(amazon\.com\.br|amzn\.to|link\.amazon)\//i.test(l) || ehML(l); }
+  function ehShopee(l){ return /^https:\/\/(([a-z0-9-]+\.)*shopee\.com\.br|shope\.ee)\//i.test(l); }
+  function ehMagalu(l){ return /^https:\/\/([a-z0-9-]+\.)*(magazinevoce\.com\.br|magazineluiza\.com\.br|magalu\.com(\.br)?)\//i.test(l); }
+  var NOMES_LOJA = { mercadolivre: "Mercado Livre", shopee: "Shopee", magalu: "Magalu", amazon: "Amazon" };
+  function outraLoja(l){ return ehML(l) ? "mercadolivre" : ehShopee(l) ? "shopee" : ehMagalu(l) ? "magalu" : ""; }
+  function linkValido(l){ return /^https?:\/\/([a-z0-9-]+\.)*(amazon\.com\.br|amzn\.to|link\.amazon)\//i.test(l) || !!outraLoja(l); }
   function mlInvalido(l){
     // Termos do ML: nada de página inicial, buscas, categorias ou "ofertas"; nada de encurtadores de outros sites
     try { var u = new URL(l); } catch(e) { return "Link inválido."; }
@@ -287,7 +291,7 @@
     ["Eletrônicos","Casa e Cozinha","Papelaria","Games","Beleza","Moda","Informática","Celulares","Brinquedos","Ferramentas","Pet Shop","Livros","Esporte e Lazer","Joias e Relógios"].forEach(function(c){cats[c]=1;});
     $("cats").innerHTML = Object.keys(cats).map(function(c){return '<option value="'+esc(c)+'">';}).join("");
     $("lista-adm").innerHTML = lista.map(function(p){
-      var info = (p.tipo === "cupom" ? "🎟️ Cupom " + esc(p.cupom || "") + " · " : "") + (SP.lojaDe(p) === "mercadolivre" ? "🟡 Mercado Livre" : "🟠 Amazon") + " · " + (p.api ? "🔌 API" : "✋ manual");
+      var info = (p.tipo === "cupom" ? "🎟️ Cupom " + esc(p.cupom || "") + " · " : "") + ({ mercadolivre: "🟡 Mercado Livre", shopee: "🟧 Shopee", magalu: "🔵 Magalu" }[SP.lojaDe(p)] || "🟠 Amazon") + " · " + (p.api ? "🔌 API" : "✋ manual");
       var estado = p.oculto ? '<span class="st st-pend">⏳ Pendente</span>' : '<span class="st st-pub">✅ No site</span>';
       return '<div class="item"><div class="mini-foto">' + (p.imagem ? '<img src="'+esc(p.imagem)+'" referrerpolicy="no-referrer" alt="">' : "🛍️") + "</div>" +
         '<div class="txt"><b>' + esc(p.titulo) + "</b><small>" + estado + esc(p.categoria||"Ofertas") + " · " + info + (p.destaque?" · ⚡":"") + "</small></div>" +
@@ -326,9 +330,10 @@
   $("f-link").addEventListener("input", function(){
     var l = this.value.trim(), el = $("loja-detectada");
     if (!l) { el.textContent = ""; return; }
-    if (ehML(l)) el.innerHTML = mlInvalido(l) ? '<span class="alerta">' + esc(mlInvalido(l)) + "</span>" : "Loja: <b>Mercado Livre</b> — o link é usado exatamente como você colou. Preencha título e imagem do anúncio.";
+    var ol = outraLoja(l);
+    if (ol) el.innerHTML = (ol === "mercadolivre" && mlInvalido(l)) ? '<span class="alerta">' + esc(mlInvalido(l)) + "</span>" : "Loja: <b>" + NOMES_LOJA[ol] + "</b> — o link é usado exatamente como você colou. Preencha título e imagem do anúncio.";
     else if (linkValido(l)) el.innerHTML = "Loja: <b>Amazon</b>";
-    else el.innerHTML = '<span class="alerta">Link não reconhecido (use link de afiliado da Amazon ou do Mercado Livre).</span>';
+    else el.innerHTML = '<span class="alerta">Link não reconhecido (use link de afiliado da Amazon, Mercado Livre, Shopee ou Magalu).</span>';
   });
   var pendenteClicado = false, bt0;
   ["salvar","salvar-pend"].forEach(function(id){ $(id).addEventListener("click", function(){ pendenteClicado = this.getAttribute("data-pendente") === "1"; }); });
@@ -337,9 +342,9 @@
     if (ocupado) return;
     var pendente = pendenteClicado; pendenteClicado = false;
     var link = $("f-link").value.trim();
-    if (!linkValido(link)) { alert("Cole um link de afiliado da Amazon Brasil (link.amazon, amzn.to, amazon.com.br) ou do Mercado Livre (meli.la/... gerado na Central de Afiliados). Não use encurtadores de outros sites."); return; }
-    var ml = ehML(link);
-    if (ml && mlInvalido(link)) { alert(mlInvalido(link)); return; }
+    if (!linkValido(link)) { alert("Cole um link de afiliado da Amazon Brasil (link.amazon, amzn.to, amazon.com.br), do Mercado Livre (meli.la/...), da Shopee (s.shopee.com.br/...) ou do Magalu (magazinevoce.com.br/... ou divulgador.magalu.com/...). Não use encurtadores de outros sites."); return; }
+    var ml = !!outraLoja(link); // loja sem API (Mercado Livre, Shopee, Magalu)
+    if (ehML(link) && mlInvalido(link)) { alert(mlInvalido(link)); return; }
     if (ml && modo === "api") aplicarModo("manual");
     if (!ml && !asinDe(link) && !$("form").dataset.asin) {
       // link curto: descobre o código antes de salvar (para a API achar preço e foto)
@@ -362,7 +367,7 @@
       if (!dadosApi && antigo.tituloFixo) p.tituloFixo = true;
     } else {
       if (!titulo) { alert("Preencha o título (copie do anúncio da loja)."); return; }
-      if (ml) { p.loja = "mercadolivre"; p.url = link; }
+      if (ml) { p.loja = outraLoja(link); p.url = link; }
       else { if (asin) p.asin = asin; if (!asin || /link\.amazon|amzn\.to/i.test(link)) p.url = link; }
       if ($("f-img").value.trim()) p.imagem = $("f-img").value.trim();
     }

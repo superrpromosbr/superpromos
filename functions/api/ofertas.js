@@ -15,7 +15,7 @@
 */
 // Sem preço digitado, sem selo de desconto (regras do Programa de Associados)
 const CAMPOS = ["id", "titulo", "categoria", "loja", "asin", "url", "imagem", "descricao", "destaque", "cupom",
-  "data", "api", "tituloFixo", "oculto"];
+  "tipo", "cupomDesconto", "cupomRegras", "data", "api", "tituloFixo", "oculto"];
 const PROIBIDO = /zoom|menor pre[çc]o|lojas comparadas|\d+\s*%\s*off|-\s*\d+\s*%/i;
 function limparDescricao(t) {
   if (!t) return "";
@@ -31,6 +31,8 @@ function sanear(lista) {
     o.loja = ML.test(o.url || "") ? "mercadolivre" : "amazon";
     if (o.loja === "mercadolivre") { delete o.asin; delete o.api; }
     if (o.oculto !== true) delete o.oculto;
+    if (o.tipo !== "cupom") { delete o.tipo; delete o.cupomDesconto; delete o.cupomRegras; }
+    else if (!o.cupom) delete o.tipo;
     return o;
   });
 }

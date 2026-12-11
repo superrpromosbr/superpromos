@@ -182,7 +182,7 @@ export async function onRequestGet(context) {
     if (!r.ok) return json({ erro: erroAmigavel(r.status, texto), statusAmazon: r.status, detalhe: texto.slice(0, 500) }, 200); // 200: a Cloudflare troca respostas 502 pela página de erro dela
     const j = JSON.parse(texto);
     const itens = acharItens(j).map(simplificar);
-    if (teste) return json({ ok: itens.length > 0, exemplo: itens[0] || null, erros: j.errors || [], bruto: texto.slice(0, 1500) });
+    if (teste) return json({ ok: itens.length > 0, exemplo: itens[0] || null, erros: j.errors || [] });
     const resp = json({ atualizadoEm: new Date().toISOString(), itens, erros: j.errors || [] }, 200, CACHE_SEGUNDOS);
     if (itens.length) context.waitUntil(cache.put(chave, resp.clone()));
     return resp;

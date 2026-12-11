@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Postar ofertas | Super Promos BR</title>
-<link rel="stylesheet" href="assets/css/style.css?v=lojas4">
+<link rel="stylesheet" href="assets/css/style.css?v=fotoapi">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@500;600;800;900&display=swap">
 <style>
@@ -183,10 +183,10 @@
   </div>
 </main>
 <footer class="rodape" id="rodape"></footer>
-<script src="assets/js/config.js?v=lojas4"></script>
-<script src="assets/js/products.js?v=lojas4"></script>
-<script src="assets/js/app.js?v=lojas4"></script>
-<script src="assets/js/story.js?v=lojas4"></script>
+<script src="assets/js/config.js?v=fotoapi"></script>
+<script src="assets/js/products.js?v=fotoapi"></script>
+<script src="assets/js/app.js?v=fotoapi"></script>
+<script src="assets/js/story.js?v=fotoapi"></script>
 <script>
 (function(){
   var S = window.SITE, SP = window.SuperPromos, CM = "superpromos_modo", CS = "superpromos_senha";
@@ -293,13 +293,27 @@
     $("lista-adm").innerHTML = lista.map(function(p){
       var info = (p.tipo === "cupom" ? "🎟️ Cupom " + esc(p.cupom || "") + " · " : "") + ({ mercadolivre: "🟡 Mercado Livre", shopee: "🟧 Shopee", magalu: "🔵 Magalu" }[SP.lojaDe(p)] || "🟠 Amazon") + " · " + (p.api ? "🔌 API" : "✋ manual");
       var estado = p.oculto ? '<span class="st st-pend">⏳ Pendente</span>' : '<span class="st st-pub">✅ No site</span>';
-      return '<div class="item"><div class="mini-foto">' + (p.imagem ? '<img src="'+esc(p.imagem)+'" referrerpolicy="no-referrer" alt="">' : "🛍️") + "</div>" +
+      return '<div class="item"><div class="mini-foto"' + (!p.imagem && p.asin ? ' data-asin="' + esc(p.asin) + '"' : "") + '>' + (p.imagem ? '<img src="'+esc(p.imagem)+'" referrerpolicy="no-referrer" alt="">' : "🛍️") + "</div>" +
         '<div class="txt"><b>' + esc(p.titulo) + "</b><small>" + estado + esc(p.categoria||"Ofertas") + " · " + info + (p.destaque?" · ⚡":"") + "</small></div>" +
         '<div class="acoes">' +
         (p.oculto ? '<button class="btn btn-p mini" data-pub="'+esc(p.id)+'">🚀 Publicar</button>' : '<button class="btn btn-p mini" data-copiar="'+esc(linkPublico(p))+'">🔗 Link p/ postar</button>') +
         '<button class="btn btn-sec mini" data-story="'+esc(p.id)+'">📸 Story</button>' +
         '<button class="btn btn-sec mini" data-ed="'+esc(p.id)+'">Editar</button><button class="btn btn-sec mini" data-del="'+esc(p.id)+'">Apagar</button></div></div>';
     }).join("") || '<p class="dica">Nenhuma oferta ainda.</p>';
+    fotosDaApi();
+  }
+  // Ofertas postadas pela API não guardam a foto (regra da Amazon): busca na API só para mostrar na lista
+  var fotosApi = {};
+  function fotosDaApi(){
+    var caixas = Array.prototype.slice.call(document.querySelectorAll(".mini-foto[data-asin]"));
+    var falta = [];
+    caixas.forEach(function(c){ var a = c.getAttribute("data-asin"); if (fotosApi[a]) c.innerHTML = '<img src="' + esc(fotosApi[a]) + '" referrerpolicy="no-referrer" alt="">'; else if (falta.indexOf(a) < 0) falta.push(a); });
+    for (var i = 0; i < falta.length; i += 10) (function(lote){
+      fetch("/api/produtos?asins=" + lote.join(",")).then(function(r){ return r.json(); }).then(function(j){
+        (j.itens || []).forEach(function(it){ if (it.imagem) fotosApi[it.asin] = it.imagem; });
+        caixas.forEach(function(c){ var a = c.getAttribute("data-asin"); if (fotosApi[a] && !c.querySelector("img")) c.innerHTML = '<img src="' + esc(fotosApi[a]) + '" referrerpolicy="no-referrer" alt="">'; });
+      }).catch(function(){});
+    })(falta.slice(i, i + 10));
   }
   function limpar(){
     $("form").reset(); editando = null; dadosApi = null;

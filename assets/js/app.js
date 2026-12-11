@@ -7,14 +7,22 @@
   var PAGINA = document.body.getAttribute("data-pagina") || "";
   var AVISO_PRECO = "Os preços e a disponibilidade dos produtos estão corretos na data/horário indicados e estão sujeitos a alterações. Qualquer informação de preço e disponibilidade exibida na Amazon no momento da compra será aplicada à compra deste produto.";
 
-  /* ---------- Lojas (Amazon e Mercado Livre) ---------- */
+  /* ---------- Lojas (Amazon, Mercado Livre, Shopee e Magalu) ---------- */
   var LOJAS = {
     amazon: { nome: "Amazon", site: "Amazon.com.br", na: "na Amazon", da: "da Amazon", publi: "#publi · link de associado Amazon" },
-    mercadolivre: { nome: "Mercado Livre", site: "mercadolivre.com.br", na: "no Mercado Livre", da: "do Mercado Livre", publi: "#publi · link de afiliado Mercado Livre" }
+    mercadolivre: { nome: "Mercado Livre", site: "mercadolivre.com.br", na: "no Mercado Livre", da: "do Mercado Livre", publi: "#publi · link de afiliado Mercado Livre" },
+    shopee: { nome: "Shopee", site: "shopee.com.br", na: "na Shopee", da: "da Shopee", publi: "#publi · link de afiliado Shopee" },
+    magalu: { nome: "Magalu", site: "magazineluiza.com.br", na: "no Magalu", da: "do Magalu", publi: "#publi · link de divulgador Parceiro Magalu" }
   };
+  function lojaPorHost(h) {
+    if (/(^|\.)mercadoli(vre|bre)\.com(\.br)?$|^meli\.la$/i.test(h)) return "mercadolivre";
+    if (/(^|\.)shopee\.com\.br$|^shope\.ee$/i.test(h)) return "shopee";
+    if (/(^|\.)(magazinevoce\.com\.br|magazineluiza\.com\.br|magalu\.com(\.br)?)$/i.test(h)) return "magalu";
+    return "";
+  }
   function lojaDe(p) {
     if (p.loja && LOJAS[p.loja]) return p.loja;
-    try { if (/(^|\.)mercadoli(vre|bre)\.com(\.br)?$|^meli\.la$/i.test(new URL(p.url).hostname)) return "mercadolivre"; } catch (e) {}
+    try { var l = lojaPorHost(new URL(p.url).hostname); if (l) return l; } catch (e) {}
     return "amazon";
   }
   function L(p) { return LOJAS[lojaDe(p)]; }
@@ -60,9 +68,9 @@
   }
 
   /* ---------- Links ---------- */
-  /* Link de afiliado da loja. Mercado Livre: o link é usado exatamente como foi gerado (regra 1.8 dos Termos). */
+  /* Link de afiliado da loja. Mercado Livre, Shopee e Magalu: o link é usado exatamente como foi gerado no painel de afiliado. */
   function linkLoja(p) {
-    if (lojaDe(p) === "mercadolivre") return p.url || "";
+    if (lojaDe(p) !== "amazon") return p.url || "";
     return linkAmazon(p);
   }
   function linkAmazon(p) {
@@ -194,16 +202,16 @@
     if (S.emailContato) redes += '<a href="mailto:' + esc(S.emailContato) + '">' + esc(S.emailContato) + "</a>";
     el.innerHTML =
       '<div class="container"><div class="colunas">' +
-      "<div><h4>" + esc(S.nome) + "</h4><p>" + esc(S.slogan) + ". Selecionamos produtos e você finaliza a compra com segurança no site oficial da loja (Amazon ou Mercado Livre).</p></div>" +
+      "<div><h4>" + esc(S.nome) + "</h4><p>" + esc(S.slogan) + ". Selecionamos produtos e você finaliza a compra com segurança no site oficial da loja (Amazon, Mercado Livre, Shopee ou Magalu).</p></div>" +
       '<div><h4>Institucional</h4><a href="' + BASE + 'sobre.html">Sobre nós</a><a href="' + BASE + 'privacidade.html">Política de Privacidade</a><a href="' + BASE + 'termos.html">Termos de Uso</a></div>' +
       "<div><h4>Siga a gente</h4>" + redes + "</div>" +
       '</div><div class="divulgacao">' +
       "<strong>#publi — Este site contém links de afiliado. Como participante do Programa de Associados da Amazon, sou remunerado pelas compras qualificadas efetuadas. " +
-      "Também participo do Programa de Afiliados e Criadores do Mercado Livre e posso receber comissão pelas compras feitas pelos links.</strong> " +
+      "Também participo do Programa de Afiliados e Criadores do Mercado Livre, do Programa de Afiliados Shopee e do Parceiro Magalu (divulgador) e posso receber comissão pelas compras feitas pelos links.</strong> " +
       "Você não paga nada a mais por isso. Cada botão mostra em qual loja a compra é feita; preço, estoque, frete e condições são definidos pela loja e podem mudar a qualquer momento. " +
       AVISO_PRECO + " " +
-      "Este site não é oficial, não é operado nem patrocinado pela Amazon ou pelo Mercado Livre. " +
-      "Amazon, Amazon.com.br e o logotipo da Amazon são marcas comerciais da Amazon.com, Inc. ou de suas afiliadas. Mercado Livre é marca de seus respectivos titulares. As demais marcas pertencem aos seus respectivos donos. " +
+      "Este site não é oficial, não é operado nem patrocinado pela Amazon, pelo Mercado Livre, pela Shopee ou pelo Magazine Luiza. " +
+      "Amazon, Amazon.com.br e o logotipo da Amazon são marcas comerciais da Amazon.com, Inc. ou de suas afiliadas. Mercado Livre, Shopee, Magazine Luiza e Magalu são marcas de seus respectivos titulares. As demais marcas pertencem aos seus respectivos donos. " +
       "<br>© " + new Date().getFullYear() + " " + esc(S.nome) + ". Todos os direitos reservados." +
       "</div></div>";
   }

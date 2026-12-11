@@ -8,7 +8,9 @@
   var COR = { marinho: "#0A1F5C", azul: "#1450D2", azulClaro: "#2A6BF0", amarelo: "#FFC400", vermelho: "#E52421", verde: "#1FA84A", branco: "#FFFFFF" };
   var LOJAS = {
     amazon: { nome: "Amazon", na: "na Amazon", aviso: ["Como participante do Programa de Associados da Amazon,", "sou remunerado pelas compras qualificadas efetuadas."] },
-    mercadolivre: { nome: "Mercado Livre", na: "no Mercado Livre", aviso: ["Link de afiliado do Mercado Livre: posso receber", "comissão pelas compras feitas pelo link."] }
+    mercadolivre: { nome: "Mercado Livre", na: "no Mercado Livre", aviso: ["Link de afiliado do Mercado Livre: posso receber", "comissão pelas compras feitas pelo link."] },
+    shopee: { nome: "Shopee", na: "na Shopee", aviso: ["Link de afiliado Shopee: posso receber", "comissão pelas compras feitas pelo link."] },
+    magalu: { nome: "Magalu", na: "no Magalu", aviso: ["Sou divulgador do Parceiro Magalu: posso receber", "comissão pelas compras feitas pelo link."] }
   };
   var FONTE = '"Inter", "Helvetica Neue", Arial, sans-serif';
   var FONTE_NUM = '"Archivo Black", "Arial Black", Impact, sans-serif';

@@ -1,0 +1,129 @@
+{
+ "descricao": "Sugestões de produtos populares na Amazon (escolhidas pela API em 11/12/2026)",
+ "itens": [
+  {
+   "asin": "B0C2RS4ZG6",
+   "categoria": "Eletrônicos"
+  },
+  {
+   "asin": "B0G4SMGD8C",
+   "categoria": "Eletrônicos"
+  },
+  {
+   "asin": "B0FH7LY3R4",
+   "categoria": "Eletrônicos"
+  },
+  {
+   "asin": "B0BZJDB39Z",
+   "categoria": "Casa e Cozinha",
+   "destaque": true
+  },
+  {
+   "asin": "B0HF1N8QGR",
+   "categoria": "Esporte e Lazer"
+  },
+  {
+   "asin": "B0H1F4TQ7C",
+   "categoria": "Eletrônicos"
+  },
+  {
+   "asin": "B0CVCLGV1W",
+   "categoria": "Eletrônicos",
+   "destaque": true
+  },
+  {
+   "asin": "B0FCDMZQBC",
+   "categoria": "Celulares"
+  },
+  {
+   "asin": "B07GPRWFC5",
+   "categoria": "Games"
+  },
+  {
+   "asin": "B0B6KFCC19",
+   "categoria": "Games"
+  },
+  {
+   "asin": "B0BL5CSRBM",
+   "categoria": "Esporte e Lazer"
+  },
+  {
+   "asin": "B09BXLCHF9",
+   "categoria": "Esporte e Lazer"
+  },
+  {
+   "asin": "B09BJZ1PLS",
+   "categoria": "Casa e Cozinha"
+  },
+  {
+   "asin": "B09SVT5X8N",
+   "categoria": "Casa e Cozinha",
+   "destaque": true
+  },
+  {
+   "asin": "B0CDR1SKHR",
+   "categoria": "Casa e Cozinha"
+  },
+  {
+   "asin": "B08K7HMWHF",
+   "categoria": "Informática"
+  },
+  {
+   "asin": "B0C9QSV82F",
+   "categoria": "Celulares"
+  },
+  {
+   "asin": "B088C4QZV2",
+   "categoria": "Casa e Cozinha"
+  },
+  {
+   "asin": "B09B8XVSDP",
+   "categoria": "Eletrônicos"
+  },
+  {
+   "asin": "B002XQ1X4G",
+   "categoria": "Beleza"
+  },
+  {
+   "asin": "B07F3RN3GB",
+   "categoria": "Beleza"
+  },
+  {
+   "asin": "B0CCXLPKPJ",
+   "categoria": "Beleza"
+  },
+  {
+   "asin": "B0C9G9KG7N",
+   "categoria": "Beleza"
+  },
+  {
+   "asin": "B0H72LWKK7",
+   "categoria": "Moda"
+  },
+  {
+   "asin": "B0D8KXMCTC",
+   "categoria": "Games"
+  },
+  {
+   "asin": "B0F1C3MRMF",
+   "categoria": "Games"
+  },
+  {
+   "asin": "B08DFCF9HW",
+   "categoria": "Casa e Cozinha"
+  },
+  {
+   "asin": "B0GR11L1VP",
+   "categoria": "Eletrônicos"
+  },
+  {
+   "asin": "B0GW44JM3G",
+   "categoria": "Bebês"
+  },
+  {
+   "asin": "B08S1ZSKCY",
+   "categoria": "Casa e Cozinha",
+   "destaque": true
+  }
+ ]
+}

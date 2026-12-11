@@ -165,6 +165,7 @@
         <div class="botoes" style="margin:0">
           <input id="senha" type="hidden">
           <button class="btn btn-p" id="publicar" style="display:none">🚀 Publicar pendentes</button>
+          <button class="btn btn-sec" id="importar" type="button" title="Adiciona produtos populares da Amazon como pendentes, para você revisar">✨ Sugestões</button>
           <button class="btn btn-sec" id="atualizar" type="button" title="Buscar as mudanças feitas em outros aparelhos">↻ Atualizar</button>
           <button class="btn btn-sec" id="sair" type="button" title="Desconectar este aparelho">Sair</button>
         </div>
@@ -218,6 +219,28 @@
         lista = res.j.produtos; desenhar(); if (msgOk) SP.toast(msgOk); return res.j;
       }, function(e){ ocupado = false; SP.toast("⚠️ Sem conexão. Nada foi perdido: tente de novo."); throw e; });
   }
+  /* ----- importar sugestões (produtos populares, entram como pendentes) ----- */
+  $("importar").onclick = function(){
+    var bt = this;
+    fetch("sugestoes.json?x=" + Date.now()).then(function(r){ return r.json(); }).then(function(sug){
+      var itens = (sug.itens || []).filter(function(s){ return !lista.some(function(p){ return p.asin === s.asin; }); });
+      if (!itens.length) { SP.toast("✅ Todas as sugestões já estão no seu site."); return; }
+      if (!confirm("Adicionar " + itens.length + " produtos populares da Amazon como PENDENTES?\n\nEles não aparecem no site até você clicar em “Publicar pendentes”. Você pode revisar, editar ou apagar antes.")) return;
+      bt.disabled = true; bt.textContent = "⏳ Buscando…";
+      var lotes = []; for (var i = 0; i < itens.length; i += 10) lotes.push(itens.slice(i, i + 10));
+      return Promise.all(lotes.map(function(l){ return fetch("/api/produtos?asins=" + l.map(function(x){ return x.asin; }).join(",")).then(function(r){ return r.json(); }).catch(function(){ return {}; }); }))
+        .then(function(res){
+          var dados = {}; res.forEach(function(j){ (j.itens || []).forEach(function(it){ dados[it.asin] = it; }); });
+          var produtos = itens.filter(function(s){ return dados[s.asin] && dados[s.asin].titulo; }).map(function(s){
+            var it = dados[s.asin], p = { id: slug(it.titulo), titulo: it.titulo, asin: s.asin, api: true, categoria: s.categoria || "Ofertas" };
+            if (s.destaque) p.destaque = true;
+            return p;
+          });
+          if (!produtos.length) { SP.toast("⚠️ A Amazon não respondeu agora. Tente de novo em instantes."); return; }
+          return enviar({ op: "lote", produtos: produtos }, "✨ " + produtos.length + " sugestões adicionadas como pendentes. Revise e clique em “Publicar pendentes”.");
+        });
+    }).catch(function(){}).then(function(){ bt.disabled = false; bt.textContent = "✨ Sugestões"; });
+  };
   $("tag").textContent = S.tagAmazon;
   $("validade").textContent = S.horasValidadePrecoManual || 24;
 

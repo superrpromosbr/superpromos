@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Postar ofertas | Super Promos BR</title>
-<link rel="stylesheet" href="assets/css/style.css?v=novas10h">
+<link rel="stylesheet" href="assets/css/style.css?v=logo1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@500;600;800;900&display=swap">
 <style>
@@ -59,6 +59,13 @@
   #login button{width:100%}
   #login .erro{color:#B42318;font-weight:700;min-height:1.2em;font-size:.9rem}
   body.logado #login{display:none}
+  .tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}
+  .tipo{border:2px solid var(--borda);border-radius:12px;padding:10px;cursor:pointer;font-weight:800;text-align:center;font-size:.95rem}
+  .tipo input{display:none}
+  .tipo.ativo{border-color:var(--cor-primaria);background:#FFF3F2;color:var(--cor-primaria)}
+  .so-cupom{display:none;background:#FFF8E1;border:2px dashed var(--cor-destaque);border-radius:14px;padding:4px 12px 12px;margin-top:10px}
+  body.tipo-cupom .so-cupom{display:block}
+  body.tipo-cupom .so-promo{display:none}
 </style>
 </head>
 <body data-base="" data-pagina="admin">
@@ -86,6 +93,19 @@
   <div class="painel">
     <form class="caixa" id="form" autocomplete="off">
       <h2 id="form-titulo">Postar oferta</h2>
+      <div class="tipos">
+        <label class="tipo ativo" id="tipo-promo"><input type="radio" name="tipo" value="promo" checked>🏷️ Promoção</label>
+        <label class="tipo" id="tipo-cupom"><input type="radio" name="tipo" value="cupom">🎟️ Cupom</label>
+      </div>
+      <div class="so-cupom">
+        <div class="linha">
+          <div><label>Código do cupom *</label><input id="fc-codigo" placeholder="Ex.: PROMO20" autocapitalize="characters"></div>
+          <div><label>Desconto do cupom *</label><input id="fc-valor" placeholder="Ex.: R$ 20 OFF ou 10% OFF"></div>
+        </div>
+        <label>Regras (opcional)</label>
+        <input id="fc-regras" placeholder="Ex.: Compras acima de R$ 99 · válido até 15/12">
+        <div class="dica">Escreva o cupom exatamente como a loja informa. O link abaixo pode ser do produto ou da página do cupom na loja.</div>
+      </div>
 
       <label>Link de afiliado (Amazon ou Mercado Livre) *</label>
       <input id="f-link" inputmode="url" placeholder="Amazon: link.amazon/... · Mercado Livre: meli.la/..." required>
@@ -127,7 +147,7 @@
         <label>Descrição</label>
         <textarea id="f-desc" placeholder="Por que vale a pena? (com suas palavras)"></textarea>
         <div class="linha">
-          <div><label>Cupom</label><input id="f-cupom" placeholder="Ex.: PROMO10"></div>
+          <div class="so-promo"><label>Cupom</label><input id="f-cupom" placeholder="Ex.: PROMO10"></div>
           <div><label>ID do link</label><input id="f-id" placeholder="automático"></div>
         </div>
       </details>
@@ -163,10 +183,10 @@
   </div>
 </main>
 <footer class="rodape" id="rodape"></footer>
-<script src="assets/js/config.js?v=novas10h"></script>
-<script src="assets/js/products.js?v=novas10h"></script>
-<script src="assets/js/app.js?v=novas10h"></script>
-<script src="assets/js/story.js?v=novas10h"></script>
+<script src="assets/js/config.js?v=logo1"></script>
+<script src="assets/js/products.js?v=logo1"></script>
+<script src="assets/js/app.js?v=logo1"></script>
+<script src="assets/js/story.js?v=logo1"></script>
 <script>
 (function(){
   var S = window.SITE, SP = window.SuperPromos, CM = "superpromos_modo", CS = "superpromos_senha";
@@ -204,6 +224,14 @@
   /* ----- modo ----- */
   var modo; try { modo = localStorage.getItem(CM); } catch(e) {}
   if (!modo) modo = S.modoApi ? "api" : "manual";
+  function tipoAtual(){ return document.body.classList.contains("tipo-cupom") ? "cupom" : "promo"; }
+  function aplicarTipo(t){
+    document.body.classList.toggle("tipo-cupom", t === "cupom");
+    $("tipo-promo").classList.toggle("ativo", t !== "cupom"); $("tipo-cupom").classList.toggle("ativo", t === "cupom");
+    document.querySelector('input[name="tipo"][value="' + (t === "cupom" ? "cupom" : "promo") + '"]').checked = true;
+    if (!editando) $("form-titulo").textContent = t === "cupom" ? "Postar cupom" : "Postar oferta";
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="tipo"]'), function(r){ r.addEventListener("change", function(){ aplicarTipo(this.value); }); });
   function aplicarModo(m){
     modo = m; try { localStorage.setItem(CM, m); } catch(e) {}
     document.body.classList.remove("modo-api","modo-manual"); document.body.classList.add("modo-" + m);
@@ -259,7 +287,7 @@
     ["Eletrônicos","Casa e Cozinha","Papelaria","Games","Beleza","Moda","Informática","Celulares","Brinquedos","Ferramentas","Pet Shop","Livros","Esporte e Lazer","Joias e Relógios"].forEach(function(c){cats[c]=1;});
     $("cats").innerHTML = Object.keys(cats).map(function(c){return '<option value="'+esc(c)+'">';}).join("");
     $("lista-adm").innerHTML = lista.map(function(p){
-      var info = (SP.lojaDe(p) === "mercadolivre" ? "🟡 Mercado Livre" : "🟠 Amazon") + " · " + (p.api ? "🔌 API" : "✋ manual");
+      var info = (p.tipo === "cupom" ? "🎟️ Cupom " + esc(p.cupom || "") + " · " : "") + (SP.lojaDe(p) === "mercadolivre" ? "🟡 Mercado Livre" : "🟠 Amazon") + " · " + (p.api ? "🔌 API" : "✋ manual");
       var estado = p.oculto ? '<span class="st st-pend">⏳ Pendente</span>' : '<span class="st st-pub">✅ No site</span>';
       return '<div class="item"><div class="mini-foto">' + (p.imagem ? '<img src="'+esc(p.imagem)+'" referrerpolicy="no-referrer" alt="">' : "🛍️") + "</div>" +
         '<div class="txt"><b>' + esc(p.titulo) + "</b><small>" + estado + esc(p.categoria||"Ofertas") + " · " + info + (p.destaque?" · ⚡":"") + "</small></div>" +
@@ -273,6 +301,7 @@
     $("form").reset(); editando = null; dadosApi = null;
     $("form-titulo").textContent = "Postar oferta"; $("cancelar").style.display = "none";
     $("previa").style.display = "none"; $("api-msg").textContent = ""; $("loja-detectada").textContent = "";
+    aplicarTipo("promo");
   }
 
   /* ----- buscar na API ----- */
@@ -339,7 +368,12 @@
     }
     p.categoria = $("f-cat").value.trim() || "Ofertas";
     p.destaque = $("f-dest").checked;
-    if ($("f-cupom").value.trim()) p.cupom = $("f-cupom").value.trim();
+    if (tipoAtual() === "cupom") {
+      var cod = $("fc-codigo").value.trim().toUpperCase(), val = $("fc-valor").value.trim();
+      if (!cod || !val) { alert("Preencha o código do cupom e o desconto (ex.: R$ 20 OFF)."); return; }
+      p.tipo = "cupom"; p.cupom = cod; p.cupomDesconto = val;
+      if ($("fc-regras").value.trim()) p.cupomRegras = $("fc-regras").value.trim();
+    } else if ($("f-cupom").value.trim()) p.cupom = $("f-cupom").value.trim();
     if ($("f-desc").value.trim()) p.descricao = $("f-desc").value.trim();
     p.id = idUnico(slug($("f-id").value || titulo), editando);
     p.data = antigo.data || new Date().toISOString(); // data e hora da postagem (o servidor confirma)
@@ -377,6 +411,9 @@
       $("f-titulo").value = p.titulo || ""; $("f-img").value = p.imagem || "";
       $("f-cat").value = p.categoria || ""; $("f-cupom").value = p.cupom || "";
       $("f-desc").value = p.descricao || ""; $("f-id").value = p.id; $("f-dest").checked = !!p.destaque;
+      aplicarTipo(p.tipo === "cupom" ? "cupom" : "promo");
+      $("fc-codigo").value = p.tipo === "cupom" ? (p.cupom || "") : ""; $("fc-valor").value = p.cupomDesconto || ""; $("fc-regras").value = p.cupomRegras || "";
+      if (p.tipo === "cupom") $("f-cupom").value = "";
       $("form-titulo").textContent = "Editando oferta"; $("cancelar").style.display = "";
       $("salvar").textContent = p.oculto ? "🚀 Salvar e publicar" : "🚀 Salvar alterações";
       window.scrollTo({ top: $("form").offsetTop - 80, behavior: "smooth" });

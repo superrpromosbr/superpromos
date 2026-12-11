@@ -152,6 +152,21 @@ export async function onRequestGet(context) {
   }
   if (!configurado) return json({ erro: "API não configurada. Adicione CREATORS_CLIENT_ID e CREATORS_CLIENT_SECRET na Cloudflare." }, 503);
 
+  // busca por palavras (usada no painel para sugerir produtos): ?buscar=fone+bluetooth
+  if (url.searchParams.get("buscar")) {
+    const q = url.searchParams.get("buscar").slice(0, 80);
+    const cacheB = caches.default, chaveB = new Request(url.origin + "/api/produtos?v=1&buscar=" + encodeURIComponent(q.toLowerCase()));
+    const hit = await cacheB.match(chaveB);
+    if (hit) return hit;
+    try {
+      const r = await buscarAmazon(env, q);
+      if (r.erroAmazon) return json(r.erroAmazon, 200);
+      const resp = json({ atualizadoEm: new Date().toISOString(), itens: r.itens, erros: r.erros }, 200, CACHE_SEGUNDOS);
+      if (r.itens.length) context.waitUntil(cacheB.put(chaveB, resp.clone()));
+      return resp;
+    } catch (e) { return json({ erro: String(e.message || e) }, 500); }
+  }
+
   const teste = !!url.searchParams.get("teste");
   const asins = (teste ? "B0DXR7GNWJ" : (url.searchParams.get("asins") || ""))
     .split(",").map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z0-9]{10}$/.test(s));
@@ -201,4 +216,29 @@ export async function consultarAmazon(env, unicos) {
     if (!r.ok) return { erroAmazon: { erro: erroAmigavel(r.status, texto), statusAmazon: r.status, detalhe: texto.slice(0, 500) } };
     const j = JSON.parse(texto);
     return { itens: acharItens(j).map(simplificar), erros: j.errors || [] };
+}
+
+/* Busca por palavras na Creators API (searchItems): até 10 resultados. */
+export async function buscarAmazon(env, palavras) {
+  const tk = await pegarToken(env);
+  const tag = env.AMAZON_TAG || "superrpromosbr-20";
+  const r = await fetch(API_URL.replace("getItems", "searchItems"), {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + tk.valor + (tk.versao === "2.1" ? ", Version 2.1" : ""),
+      "Content-Type": "application/json",
+      "x-marketplace": MARKETPLACE
+    },
+    body: JSON.stringify({
+      keywords: palavras,
+      marketplace: MARKETPLACE,
+      partnerTag: tag,
+      itemCount: 10,
+      resources: ["itemInfo.title", "images.primary.large", "offersV2.listings.price"]
+    })
+  });
+  const texto = await r.text();
+  if (!r.ok) return { erroAmazon: { erro: erroAmigavel(r.status, texto), statusAmazon: r.status, detalhe: texto.slice(0, 500) } };
+  const j = JSON.parse(texto);
+  return { itens: acharItens(j).map(simplificar), erros: j.errors || [] };
 }

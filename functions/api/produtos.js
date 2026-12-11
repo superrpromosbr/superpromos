@@ -60,6 +60,20 @@ async function pegarToken(env) {
   throw new Error("Falha ao autenticar na Amazon (" + ultimo.status + "): " + ultimo.texto.slice(0, 300));
 }
 
+// A resposta pode vir como itemsResult.items / itemResults.items / ItemsResult.Items: procura a lista de itens com ASIN
+function acharItens(j) {
+  const diretos = [j.itemsResult, j.itemResults, j.ItemsResult].filter(Boolean).map((x) => x.items || x.Items).find(Array.isArray);
+  if (diretos) return diretos;
+  let achado = [];
+  (function busca(o, n) {
+    if (!o || typeof o !== "object" || n > 4 || achado.length) return;
+    for (const v of Object.values(o)) {
+      if (Array.isArray(v) && v.length && v[0] && typeof v[0] === "object" && (v[0].asin || v[0].ASIN)) { achado = v; return; }
+      busca(v, n + 1);
+    }
+  })(j, 0);
+  return achado;
+}
 function simplificar(item) {
   const listing = (((item.offersV2 || {}).listings) || [])[0] || {};
   const preco = listing.price || {};
@@ -142,7 +156,7 @@ export async function onRequestGet(context) {
 
   // cache na borda da Cloudflare (economiza chamadas à Amazon)
   const cache = caches.default;
-  const chave = new Request(url.origin + "/api/produtos?asins=" + unicos.sort().join(","));
+  const chave = new Request(url.origin + "/api/produtos?v=2&asins=" + unicos.sort().join(","));
   const emCache = teste ? null : await cache.match(chave);
   if (emCache) return emCache;
 
@@ -167,10 +181,10 @@ export async function onRequestGet(context) {
     const texto = await r.text();
     if (!r.ok) return json({ erro: erroAmigavel(r.status, texto), statusAmazon: r.status, detalhe: texto.slice(0, 500) }, 200); // 200: a Cloudflare troca respostas 502 pela página de erro dela
     const j = JSON.parse(texto);
-    const itens = (((j.itemResults || {}).items) || []).map(simplificar);
-    if (teste) return json({ ok: itens.length > 0, exemplo: itens[0] || null, erros: j.errors || [] });
+    const itens = acharItens(j).map(simplificar);
+    if (teste) return json({ ok: itens.length > 0, exemplo: itens[0] || null, erros: j.errors || [], bruto: texto.slice(0, 1500) });
     const resp = json({ atualizadoEm: new Date().toISOString(), itens, erros: j.errors || [] }, 200, CACHE_SEGUNDOS);
-    context.waitUntil(cache.put(chave, resp.clone()));
+    if (itens.length) context.waitUntil(cache.put(chave, resp.clone()));
     return resp;
   } catch (e) {
     const m = String(e.message || e);

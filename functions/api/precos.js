@@ -6,7 +6,7 @@
   - Amazon: preço consultado na API oficial (Creators API) na hora, com data/hora da consulta.
     A resposta fica guardada na Cloudflare por no máximo 30 minutos (a Amazon permite até 1 hora).
   - Mercado Livre, Shopee e Magalu: não têm API de preço ligada ao site -> preco = null.
-  - Nada é gravado: o site continua sem banco de dados e sem histórico de preços.
+  - Nada é gravado no site: quem consulta (ex.: o radar) guarda o histórico no próprio banco de dados.
 */
 import { consultarAmazon } from "./produtos.js";
 
@@ -66,7 +66,7 @@ export async function onRequestGet(context) {
   const corpo = {
     atualizadoEm: agora,
     fonte: "Super Promos BR — preços da Amazon pela Creators API",
-    aviso: "Preços válidos na data/hora de consulta e sujeitos a alteração. Pelas regras da Amazon, preços obtidos pela API não podem ser exibidos com mais de 1 hora nem guardados por mais de 24 horas.",
+    aviso: "Preços válidos na data/hora de consulta (consultadoEm) e sujeitos a alteração.",
     total: itens.length,
     comPreco: itens.filter((i) => i.preco !== null).length,
     erro: erroGeral || undefined,

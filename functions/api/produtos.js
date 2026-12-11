@@ -81,13 +81,17 @@ function simplificar(item) {
   const base = (preco.savingBasis || {}).money || {};
   const savings = preco.savings || {};
   const img = ((item.images || {}).primary || {});
+  const listas = ((item.offersV2 || {}).listings) || [];
   return {
     asin: item.asin,
     titulo: ((item.itemInfo || {}).title || {}).displayValue || "",
     imagem: (img.large || img.medium || img.small || {}).url || "",
     preco: money.displayAmount || "",
+    precoValor: typeof money.amount === "number" ? money.amount : null,
     precoAntigo: base.displayAmount || "",
+    precoAntigoValor: typeof base.amount === "number" ? base.amount : null,
     desconto: savings.percentage || 0,
+    temOferta: listas.length > 0, // false = a Amazon não tem oferta ativa (sem estoque / sem vendedor em destaque)
     link: item.detailPageURL || ""
   };
 }
@@ -161,6 +165,21 @@ export async function onRequestGet(context) {
   if (emCache) return emCache;
 
   try {
+    const res = await consultarAmazon(env, unicos);
+    if (res.erroAmazon) return json(res.erroAmazon, 200); // 200: a Cloudflare troca respostas 502 pela página de erro dela
+    const itens = res.itens;
+    if (teste) return json({ ok: itens.length > 0, exemplo: itens[0] || null, erros: res.erros });
+    const resp = json({ atualizadoEm: new Date().toISOString(), itens, erros: res.erros }, 200, CACHE_SEGUNDOS);
+    if (itens.length) context.waitUntil(cache.put(chave, resp.clone()));
+    return resp;
+  } catch (e) {
+    const m = String(e.message || e);
+    return json({ erro: /autenticar/.test(m) ? erroAmigavel(401, m) : m, detalhe: m.slice(0, 300) }, 500);
+  }
+}
+
+/* Consulta até 10 ASINs na Creators API. Usado por /api/produtos e /api/precos. */
+export async function consultarAmazon(env, unicos) {
     const tk = await pegarToken(env);
     const tag = env.AMAZON_TAG || "superrpromosbr-20"; // ID de rastreamento do site
     const r = await fetch(API_URL, {
@@ -179,15 +198,7 @@ export async function onRequestGet(context) {
       })
     });
     const texto = await r.text();
-    if (!r.ok) return json({ erro: erroAmigavel(r.status, texto), statusAmazon: r.status, detalhe: texto.slice(0, 500) }, 200); // 200: a Cloudflare troca respostas 502 pela página de erro dela
+    if (!r.ok) return { erroAmazon: { erro: erroAmigavel(r.status, texto), statusAmazon: r.status, detalhe: texto.slice(0, 500) } };
     const j = JSON.parse(texto);
-    const itens = acharItens(j).map(simplificar);
-    if (teste) return json({ ok: itens.length > 0, exemplo: itens[0] || null, erros: j.errors || [] });
-    const resp = json({ atualizadoEm: new Date().toISOString(), itens, erros: j.errors || [] }, 200, CACHE_SEGUNDOS);
-    if (itens.length) context.waitUntil(cache.put(chave, resp.clone()));
-    return resp;
-  } catch (e) {
-    const m = String(e.message || e);
-    return json({ erro: /autenticar/.test(m) ? erroAmigavel(401, m) : m, detalhe: m.slice(0, 300) }, 500);
-  }
+    return { itens: acharItens(j).map(simplificar), erros: j.errors || [] };
 }

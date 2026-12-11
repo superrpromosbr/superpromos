@@ -132,6 +132,19 @@ export async function onRequestPost({ request, env }) {
       while (outros.some((x) => x.id === id)) id = (base + "-" + n++).slice(0, 80);
       p.id = id;
       if (pos >= 0) lista[pos] = p; else lista.unshift(p);
+    } else if (corpo.op === "lote") {
+      // várias ofertas de uma vez (importar sugestões): entram como PENDENTES, sem repetir produto que já existe
+      const agora = new Date().toISOString();
+      const novos = (Array.isArray(corpo.produtos) ? corpo.produtos : []).slice(0, 50);
+      novos.reverse().forEach((p0) => {
+        const p = Object.assign({}, p0);
+        if (p.asin && lista.some((x) => x.asin === p.asin)) return;
+        p.oculto = true; p.data = agora;
+        let base = String(p.id || "oferta"), id = base, n = 2;
+        while (lista.some((x) => x.id === id)) id = (base + "-" + n++).slice(0, 80);
+        p.id = id;
+        lista.unshift(p);
+      });
     } else if (corpo.op === "apagar") {
       const pos = lista.findIndex((x) => x.id === corpo.id);
       if (pos >= 0) lista.splice(pos, 1);

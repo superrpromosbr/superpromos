@@ -142,7 +142,19 @@
 
   /* A foto vem do site da loja e leva direto ao produto na loja (como a imagem de associado),
      com o nome da loja visível. O texto leva à página da oferta aqui no site. */
+  function cardCupom(p) {
+    var l = L(p);
+    return '<div class="card card-cupom">' +
+      '<a class="cupom-topo" href="' + esc(linkLoja(p)) + '" target="_blank" rel="sponsored noopener"><small>CUPOM ' + esc(l.nome.toUpperCase()) + '</small><b>' + esc(p.cupomDesconto || "Cupom de desconto") + "</b></a>" +
+      '<div class="cupom-codigo"><code>' + esc(p.cupom) + '</code><button class="btn btn-p" data-copiar="' + esc(p.cupom) + '">Copiar</button></div>' +
+      '<a class="info" href="' + linkInterno(p) + '" style="border-top:0"><span class="cat">' + (ehNova(p) ? "🆕 " + textoHa(p) + " · " : "") + esc(p.categoria || "Cupons") + "</span>" +
+      "<h3>" + esc(p.titulo) + "</h3>" +
+      (p.cupomRegras ? '<span class="regras">' + esc(p.cupomRegras) + "</span>" : "") +
+      '<div class="rodape-card"><div class="ver-preco">Usar cupom ' + esc(l.na) + '</div><span class="seta">›</span></div>' +
+      "</a></div>";
+  }
   function card(p) {
+    if (p.tipo === "cupom" && p.cupom) return cardCupom(p);
     var l = L(p);
     return '<div class="card">' +
       '<a class="foto" href="' + esc(linkLoja(p)) + '" target="_blank" rel="sponsored noopener" title="Ver produto ' + esc(l.na) + '" aria-label="Ver ' + esc(p.titulo) + " " + esc(l.na) + '">' +
@@ -232,6 +244,13 @@
       else secNovas.style.display = "none";
     }
 
+    var cupons = ordenados.filter(function (p) { return p.tipo === "cupom" && p.cupom; });
+    var secCupons = document.getElementById("secao-cupons");
+    if (secCupons) {
+      if (cupons.length && !busca) { document.getElementById("cupons").innerHTML = cupons.map(card).join(""); secCupons.style.display = ""; }
+      else secCupons.style.display = "none";
+    }
+
     var dest = ordenados.filter(function (p) { return p.destaque; });
     var destEl = document.getElementById("destaques");
     if (dest.length && !busca) { destEl.innerHTML = dest.slice(0, 6).map(card).join(""); document.getElementById("secao-destaques").style.display = ""; }
@@ -278,9 +297,10 @@
       "<h1>" + esc(p.titulo) + "</h1>" +
       '<span class="loja">Compra feita no site ' + esc(L(p).da) + " <b>(" + esc(L(p).site) + ")</b></span>" +
       '<div class="caixa-preco">' + blocoPreco(p, true) + '<div class="aviso-preco">' + avisoPreco + "</div></div>" +
-      (p.cupom ? '<div class="cupom"><span>Cupom:</span><code>' + esc(p.cupom) + '</code><button class="btn btn-sec" data-copiar="' + esc(p.cupom) + '">Copiar</button></div>' : "") +
+      (p.tipo === "cupom" && p.cupom ? '<div class="cupom-grande"><div class="valor">🎟️ ' + esc(p.cupomDesconto || "Cupom de desconto") + "</div>" + (p.cupomRegras ? '<div class="regras">' + esc(p.cupomRegras) + "</div>" : '<div class="regras">Confira as regras do cupom no site ' + esc(L(p).da) + ".</div>") + '<div class="cupom" style="margin:0;background:#fff"><span>Código:</span><code>' + esc(p.cupom) + '</code><button class="btn btn-p" data-copiar="' + esc(p.cupom) + '">Copiar cupom</button></div></div>' :
+      p.cupom ? '<div class="cupom"><span>Cupom:</span><code>' + esc(p.cupom) + '</code><button class="btn btn-sec" data-copiar="' + esc(p.cupom) + '">Copiar</button></div>' : "") +
       (limparDescricao(p.descricao) ? '<p class="descricao">' + esc(limparDescricao(p.descricao)) + "</p>" : "") +
-      '<a class="btn btn-amazon" href="' + esc(linkLoja(p)) + '" target="_blank" rel="sponsored noopener">Comprar ' + esc(L(p).na) + " →</a>" +
+      '<a class="btn btn-amazon" href="' + esc(linkLoja(p)) + '" target="_blank" rel="sponsored noopener">' + (p.tipo === "cupom" ? "Usar cupom " : "Comprar ") + esc(L(p).na) + " →</a>" +
       '<p class="seguro">🔒 Você finaliza a compra com segurança no site oficial ' + esc(L(p).da) + ".</p>" +
       '<div class="compartilhar">' +
       '<button class="btn btn-sec" data-copiar="' + esc(linkPublico(p)) + '">🔗 Copiar link</button>' +

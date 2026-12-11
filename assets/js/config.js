@@ -14,7 +14,7 @@ window.SITE = {
   emailContato: "",     // ex.: "contato@superrpromosbr.com.br"
   // Logo: troque o arquivo assets/img/logo.png pela logo do Instagram
   // (se o PNG não existir, o site usa o logo.svg provisório)
-  logo: "assets/img/logo.png",
+  logo: "assets/img/logo.webp",
   logoReserva: "assets/img/logo.svg",
   // Modo padrão do painel de postagem: false = manual (sem API), true = com a API da Amazon.
   // Você também pode trocar direto no painel (admin.html > Configurações).

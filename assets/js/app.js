@@ -2,10 +2,23 @@
 (function () {
   "use strict";
   var S = window.SITE || {};
-  var P = (window.PRODUTOS || []).map(function (p) { return Object.assign({}, p); });
+  function prepararPreco(p) {
+    p = Object.assign({}, p);
+    delete p.preco; delete p.atualizadoEm; delete p.manual;
+    if (p.precoManual && p.precoManualEm && p.loja && p.loja !== "amazon") {
+      var n = parseFloat(p.precoManual);
+      if (!isNaN(n)) { p.preco = "R$ " + n.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); p.atualizadoEm = p.precoManualEm; p.manual = true; }
+    }
+    return p;
+  }
+  var P = (window.PRODUTOS || []).map(prepararPreco);
   var BASE = document.body.getAttribute("data-base") || "";
   var PAGINA = document.body.getAttribute("data-pagina") || "";
   var AVISO_PRECO = "Os preços e a disponibilidade dos produtos estão corretos na data/horário indicados e estão sujeitos a alterações. Qualquer informação de preço e disponibilidade exibida na Amazon no momento da compra será aplicada à compra deste produto.";
+  function avisoDe(p) {
+    var loja = (LOJAS[lojaDe(p)] || LOJAS.amazon);
+    return "Os preços e a disponibilidade dos produtos estão corretos na data/horário indicados e estão sujeitos a alterações. Qualquer informação de preço e disponibilidade exibida " + loja.na + " no momento da compra será aplicada à compra deste produto." + (p.manual ? " Preço consultado manualmente na loja." : "");
+  }
 
   /* ---------- Lojas (Amazon, Mercado Livre, Shopee e Magalu) ---------- */
   var LOJAS = {
@@ -53,12 +66,14 @@
     return z(d.getDate()) + "/" + z(d.getMonth() + 1) + "/" + d.getFullYear() + " às " + z(d.getHours()) + ":" + z(d.getMinutes());
   }
   /* Só mostra preço se tiver data/hora e estiver dentro da validade */
-  /* Preço digitado à mão NUNCA aparece (regra da Amazon). Só preço vindo da API oficial. */
+  /* Amazon: preço só da API oficial (regra do programa). Mercado Livre, Shopee e Magalu: preço digitado no painel,
+     sempre com a data/hora da consulta e o aviso de que preço e disponibilidade podem mudar. */
   var PROIBIDO = /zoom|menor pre[çc]o|lojas comparadas|\d+\s*%\s*off|-\s*\d+\s*%/i;
   function limparDescricao(t) {
     return String(t || "").split(/(?<=[.!?])\s+/).filter(function (f) { return !PROIBIDO.test(f); }).join(" ").trim();
   }
   function precoValido(p) {
+    if (p.manual) return !!(p.preco && lerData(p.atualizadoEm));
     if (!p.preco || !p.api) return false;
     var d = lerData(p.atualizadoEm);
     if (!d) return false;
@@ -143,7 +158,7 @@
     if (precoValido(p)) {
       var d = lerData(p.atualizadoEm);
       return '<div class="preco">' + esc(p.preco) + "</div>" +
-        (grande ? "" : '<div class="hora-preco" title="' + esc(AVISO_PRECO) + '">em ' + fmtData(d) + " ⓘ</div>");
+        (grande ? "" : '<div class="hora-preco" title="' + esc(avisoDe(p)) + '">' + (p.manual ? "consultado em " : "em ") + fmtData(d) + " ⓘ</div>");
     }
     return '<span class="ver-preco">' + (grande ? "Confira o preço atualizado " + L(p).na : "Ver preço " + L(p).na) + "</span>";
   }
@@ -292,7 +307,7 @@
     var cat = p.categoria || "Ofertas";
     var temPreco = precoValido(p);
     var avisoPreco = temPreco
-      ? "Preço conferido em " + fmtData(lerData(p.atualizadoEm)) + ". " + AVISO_PRECO
+      ? (p.manual ? "Preço consultado " + L(p).na + " em " : "Preço conferido em ") + fmtData(lerData(p.atualizadoEm)) + ". " + avisoDe(p)
       : "Preço e estoque podem mudar a qualquer momento.";
 
     document.getElementById("migalhas").innerHTML =
@@ -345,7 +360,7 @@
     var pedido = fetch(BASE + "api/ofertas", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
-        if (j && Array.isArray(j.produtos)) P = j.produtos.map(function (p) { return Object.assign({}, p); });
+        if (j && Array.isArray(j.produtos)) P = j.produtos.map(prepararPreco);
       }).catch(function () {});
     return Promise.race([pedido, new Promise(function (r) { setTimeout(r, 3000); })]);
   }

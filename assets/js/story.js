@@ -509,7 +509,11 @@
     $("sm-preco").value = p.preco ? soNumero(p.preco) : ""; $("sm-de").value = ""; $("sm-forma").value = "";
     $("sm-codigo").value = p.cupom || ""; $("sm-valor").value = p.cupomDesconto || ""; $("sm-regras").value = p.cupomRegras || "";
     $("sm-quando").value = quandoTxt(new Date());
-    $("sm-origem").textContent = cupom ? "Confira o cupom na loja antes de postar." : "Digite o preço e o “De” que aparecem na loja agora.";
+    if (p.precoManual && !cupom) { // preço digitado no painel (Mercado Livre, Shopee, Magalu)
+      $("sm-preco").value = String(p.precoManual).replace(".", ","); $("sm-de").value = p.precoManualDe ? String(p.precoManualDe).replace(".", ",") : "";
+      if (p.precoManualEm) $("sm-quando").value = quandoTxt(new Date(p.precoManualEm));
+    }
+    $("sm-origem").textContent = (p.precoManual && !cupom) ? "Preço digitado no painel (consultado em " + $("sm-quando").value + "). Confira se ainda está igual na loja." : cupom ? "Confira o cupom na loja antes de postar." : "Digite o preço e o “De” que aparecem na loja agora.";
     $("sm-msg").textContent = "";
     gerar = gerar || {};
     $("g-story").checked = !!gerar.story; $("g-post").checked = !!gerar.post; $("g-prompt").checked = !!gerar.prompt;

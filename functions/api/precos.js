@@ -52,6 +52,7 @@ export async function onRequestGet(context) {
       tipo: p.tipo === "cupom" ? "cupom" : "oferta",
       cupom: p.cupom || null
     };
+    if (loja !== "amazon" && p.precoManual && p.precoManualEm) return Object.assign(base, { preco: parseFloat(p.precoManual), precoTexto: "R$ " + String(p.precoManual).replace(".", ","), precoAntigo: p.precoManualDe ? parseFloat(p.precoManualDe) : null, desconto: p.precoManualDe ? Math.round((1 - p.precoManual / p.precoManualDe) * 100) : 0, disponivel: true, consultadoEm: p.precoManualEm, motivo: "preço digitado no painel (consultado na loja)" });
     if (loja !== "amazon") return Object.assign(base, { preco: null, precoTexto: "", precoAntigo: null, desconto: 0, disponivel: null, consultadoEm: null, motivo: "loja sem API de preço" });
     const it = p.asin ? daAmazon[p.asin] : null;
     if (!it) return Object.assign(base, { preco: null, precoTexto: "", precoAntigo: null, desconto: 0, disponivel: null, consultadoEm: null, motivo: !p.asin ? "oferta sem código do produto (ASIN)" : (erroGeral || "a Amazon não retornou este produto") });

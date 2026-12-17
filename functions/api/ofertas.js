@@ -15,7 +15,8 @@
 */
 // Sem preço digitado, sem selo de desconto (regras do Programa de Associados)
 const CAMPOS = ["id", "titulo", "categoria", "loja", "asin", "url", "imagem", "descricao", "destaque", "cupom",
-  "tipo", "cupomDesconto", "cupomRegras", "data", "api", "tituloFixo", "oculto"];
+  "tipo", "cupomDesconto", "cupomRegras", "data", "api", "tituloFixo", "oculto",
+  "precoManual", "precoManualDe", "precoManualEm"]; // preço digitado: só Mercado Livre, Shopee e Magalu (nunca Amazon)
 const PROIBIDO = /zoom|menor pre[çc]o|lojas comparadas|\d+\s*%\s*off|-\s*\d+\s*%/i;
 function limparDescricao(t) {
   if (!t) return "";
@@ -35,6 +36,9 @@ function sanear(lista) {
     if (o.descricao) { o.descricao = limparDescricao(o.descricao); if (!o.descricao) delete o.descricao; }
     o.loja = lojaDoLink(o.url || "");
     if (o.loja !== "amazon") { delete o.asin; delete o.api; }
+    // Amazon: preço só pela API oficial (regra do programa). Outras lojas: preço digitado com data/hora da consulta.
+    if (o.loja === "amazon" || !/^\d+([.,]\d{1,2})?$/.test(String(o.precoManual || "")) || !o.precoManualEm) { delete o.precoManual; delete o.precoManualDe; delete o.precoManualEm; }
+    else if (!/^\d+([.,]\d{1,2})?$/.test(String(o.precoManualDe || ""))) delete o.precoManualDe;
     if (o.oculto !== true) delete o.oculto;
     if (o.tipo !== "cupom") { delete o.tipo; delete o.cupomDesconto; delete o.cupomRegras; }
     else if (!o.cupom) delete o.tipo;
@@ -127,6 +131,11 @@ export async function onRequestPost({ request, env }) {
       if (p.oculto) p.data = antes && antes.data ? antes.data : new Date().toISOString();
       else if (!antes || antes.oculto) p.data = new Date().toISOString();
       else p.data = antes.data || new Date().toISOString();
+      // data/hora da consulta do preço digitado: muda só quando o preço muda (ou se você marcar "preço conferido agora")
+      if (p.precoManual) {
+        const mudou = !antes || antes.precoManual !== p.precoManual || (antes.precoManualDe || "") !== (p.precoManualDe || "") || corpo.precoConferidoAgora;
+        p.precoManualEm = mudou ? new Date().toISOString() : (antes.precoManualEm || new Date().toISOString());
+      } else { delete p.precoManualEm; delete p.precoManualDe; }
       const outros = lista.filter((_, i) => i !== pos);
       let base = p.id, id = base, n = 2;
       while (outros.some((x) => x.id === id)) id = (base + "-" + n++).slice(0, 80);

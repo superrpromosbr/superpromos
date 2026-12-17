@@ -313,7 +313,23 @@
     c.fillStyle = COR.amarelo; c.font = "900 36px " + FONTE;
     c.fillText("LINK NOS STORIES E NA BIO", W / 2, Math.min(y + 48, H - 72));
   }
+  /* Amazon no feed: sem preço (o post fica para sempre e o preço muda). Chama para os stories / posts fixados. */
+  function postAmazonSemPreco(c, loja) {
+    cartaoFoto(c, 272, 500, loja);
+    var y = titulo(c, atual.titulo, 850, 46, 2, "#fff");
+    var yb = Math.max(960, y + 20);
+    c.save(); c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 26; c.shadowOffsetY = 10;
+    c.fillStyle = COR.amarelo; redondo(c, 72, yb - 8, 936, 236, 50); c.fill(); c.restore();
+    c.fillStyle = COR.vermelho; redondo(c, 80, yb, 920, 220, 44); c.fill();
+    var t1 = "CONFIRA O PREÇO", tam = caber(c, t1, 86, 820, function (t) { return t + "px " + FONTE_NUM; });
+    c.fillStyle = "#fff"; c.font = tam + "px " + FONTE_NUM; c.fillText(t1, W / 2, yb + 102);
+    c.fillStyle = COR.amarelo; c.font = "800 34px " + FONTE; c.fillText("nos stories ou nos posts fixados", W / 2, yb + 156);
+    c.fillStyle = "#fff"; c.font = "600 28px " + FONTE; c.fillText("pelo link disponível", W / 2, yb + 196);
+    c.fillStyle = COR.amarelo; c.font = "900 36px " + FONTE;
+    c.fillText("LINK NOS STORIES E NA BIO", W / 2, Math.min(yb + 300, H - 72));
+  }
   function postPromo(c, loja) {
+    if (atual.loja === "amazon") return postAmazonSemPreco(c, loja);
     var d = dadosPreco();
     cartaoFoto(c, 272, 400, loja);
     if (d.temDe && d.pct >= 1) selo(c, 920, 560, "-" + d.pct + "%", "OFF");
@@ -383,8 +399,12 @@
       var d = dadosPreco();
       linhas.push("🔥 " + nome + " " + loja.na + "!", "");
       destaques(atual.titulo).forEach(function (x) { linhas.push("✅ " + x); });
+      if (atual.loja === "amazon") {
+        linhas.push("", "💰 Confira o preço atualizado nos stories ou nos posts fixados, pelo link disponível.");
+      } else {
       if (!isNaN(d.preco)) linhas.push("", "💸 " + (d.temDe ? "De R$ " + fmt(d.de) + " por " : "Por ") + "R$ " + fmt(d.preco) + ($("sm-forma").value ? " " + $("sm-forma").value.toLowerCase() : "") + (d.temDe && d.pct >= 1 ? " (-" + d.pct + "%)" : ""));
       linhas.push("🕒 Preço e disponibilidade de " + ($("sm-quando").value || "") + ". Sujeitos a alteração.");
+      }
     }
     linhas.push("👉 Link nos stories e na bio @superrpromosbr", "", linhaPublicidade(), "",
       "#promoção #ofertas #achadinhos #descontos #superrpromosbr " + perfil().tags);
@@ -456,12 +476,13 @@
   $("g-gerar").onclick = function () {
     var sel = { story: $("g-story").checked, post: $("g-post").checked, prompt: $("g-prompt").checked };
     if (!sel.story && !sel.post && !sel.prompt) { $("sm-msg").innerHTML = '<span class="alerta">Marque o que você quer gerar: Story, Post e/ou Prompt.</span>'; return; }
-    if ((sel.story || sel.post) && !validar()) return;
+    if ((sel.story || (sel.post && !semPrecoNoPost())) && !validar()) return;
     $("sm-msg").textContent = "";
     gerados = sel; mostrarSaidas(); desenhar();
     setTimeout(function () { var el = document.querySelector("#story-modal .sm-saida.on"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50);
   };
 
+  function semPrecoNoPost() { return atual && atual.loja === "amazon" && atual.tipo !== "cupom"; }
   function validar() {
     if (atual.tipo === "cupom") {
       if (!$("sm-codigo").value.trim() || !$("sm-valor").value.trim()) { $("sm-msg").innerHTML = '<span class="alerta">Preencha o código e o desconto do cupom.</span>'; return false; }
@@ -481,13 +502,13 @@
     if (!b) return;
     var idB = b.getAttribute("data-baixar"), idC = b.getAttribute("data-compart"), idT = b.getAttribute("data-copiar-de");
     if (idB) {
-      if (!validar()) return;
+      if (!(idB === "sm-post" && semPrecoNoPost()) && !validar()) return;
       gerarBlob(idB).then(function (blob) {
         var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nomeArquivo(idB);
         document.body.appendChild(a); a.click(); a.remove();
       });
     } else if (idC) {
-      if (!validar()) return;
+      if (!(idC === "sm-post" && semPrecoNoPost()) && !validar()) return;
       gerarBlob(idC).then(function (blob) {
         var arq = new File([blob], nomeArquivo(idC), { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [arq] })) navigator.share({ files: [arq] }).catch(function () {});
@@ -521,7 +542,7 @@
     foto = null; fotoUrl = "";
     modal.scrollTop = 0;
     var auto = !!(gerar.story || gerar.post || gerar.prompt);
-    function prontoParaGerar() { if (auto && (!(gerar.story || gerar.post) || !isNaN(paraNumero($("sm-preco").value)) || cupom)) { gerados = { story: !!gerar.story, post: !!gerar.post, prompt: !!gerar.prompt }; mostrarSaidas(); } desenhar(); }
+    function prontoParaGerar() { if (auto && (!(gerar.story || (gerar.post && !semPrecoNoPost())) || !isNaN(paraNumero($("sm-preco").value)) || cupom)) { gerados = { story: !!gerar.story, post: !!gerar.post, prompt: !!gerar.prompt }; mostrarSaidas(); } desenhar(); }
     // Amazon com API: preço, "De" e % vêm sozinhos
     var esperaApi = Promise.resolve();
     if (atual.loja === "amazon" && p.asin) {

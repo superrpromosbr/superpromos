@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Postar ofertas | Super Promos BR</title>
-<link rel="stylesheet" href="assets/css/style.css?v=fotoapi">
+<link rel="stylesheet" href="assets/css/style.css?v=gerador1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@500;600;800;900&display=swap">
 <style>
@@ -136,7 +136,11 @@
       </div>
 
       <label class="check"><input type="checkbox" id="f-dest"> ⚡ Mostrar em “Ofertas em destaque”</label>
-      <label class="check"><input type="checkbox" id="f-story" checked> 📸 Gerar story do Instagram ao publicar</label>
+      <div class="check" style="flex-wrap:wrap;gap:6px 14px"><b>Depois de publicar, gerar:</b>
+        <label style="margin:0;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="f-gstory" style="width:auto"> 📸 Story</label>
+        <label style="margin:0;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="f-gpost" style="width:auto"> 🖼️ Post + legenda</label>
+        <label style="margin:0;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="f-gprompt" style="width:auto"> 🎬 Prompt de vídeo</label>
+      </div>
 
       <details>
         <summary>Mais opções (categoria, descrição, cupom…)</summary>
@@ -184,10 +188,10 @@
   </div>
 </main>
 <footer class="rodape" id="rodape"></footer>
-<script src="assets/js/config.js?v=fotoapi"></script>
-<script src="assets/js/products.js?v=fotoapi"></script>
-<script src="assets/js/app.js?v=fotoapi"></script>
-<script src="assets/js/story.js?v=fotoapi"></script>
+<script src="assets/js/config.js?v=gerador1"></script>
+<script src="assets/js/products.js?v=gerador1"></script>
+<script src="assets/js/app.js?v=gerador1"></script>
+<script src="assets/js/story.js?v=gerador1"></script>
 <script>
 (function(){
   var S = window.SITE, SP = window.SuperPromos, CM = "superpromos_modo", CS = "superpromos_senha";
@@ -320,7 +324,7 @@
         '<div class="txt"><b>' + esc(p.titulo) + "</b><small>" + estado + esc(p.categoria||"Ofertas") + " · " + info + (p.destaque?" · ⚡":"") + "</small></div>" +
         '<div class="acoes">' +
         (p.oculto ? '<button class="btn btn-p mini" data-pub="'+esc(p.id)+'">🚀 Publicar</button>' : '<button class="btn btn-p mini" data-copiar="'+esc(linkPublico(p))+'">🔗 Link p/ postar</button>') +
-        '<button class="btn btn-sec mini" data-story="'+esc(p.id)+'">📸 Story</button>' +
+        '<button class="btn btn-sec mini" data-story="'+esc(p.id)+'" title="Story, post do feed e prompt de vídeo">📣 Gerar</button>' +
         '<button class="btn btn-sec mini" data-ed="'+esc(p.id)+'">Editar</button><button class="btn btn-sec mini" data-del="'+esc(p.id)+'">Apagar</button></div></div>';
     }).join("") || '<p class="dica">Nenhuma oferta ainda.</p>';
     fotosDaApi();
@@ -425,18 +429,18 @@
       pendente ? "💾 Salva como pendente (no servidor)" : "✅ Publicada! Já está no site")
       .then(function(j){
         var salvo = j.produtos.filter(function(x){ return x.titulo === p.titulo; })[0] || p;
-        var querStory = $("f-story").checked;
-        limpar(); $("f-story").checked = querStory;
+        var gerar = { story: $("f-gstory").checked, post: $("f-gpost").checked, prompt: $("f-gprompt").checked };
+        limpar();
         if (!pendente && navigator.clipboard) navigator.clipboard.writeText(linkPublico(salvo)).then(function(){ SP.toast("✅ Publicada! Link copiado: " + linkPublico(salvo)); }, function(){});
-        if (!pendente && querStory) abrirStory(salvo);
+        if (!pendente && (gerar.story || gerar.post || gerar.prompt)) abrirStory(salvo, gerar);
       }, function(){})
       .then(function(){ bt.disabled = false; bt.textContent = txt; });
   });
 
   $("cancelar").onclick = limpar;
-  function abrirStory(p){
+  function abrirStory(p, gerar){
     if (!p || !window.StoryGen) return;
-    StoryGen.abrir(p, { loja: SP.lojaDe(p), link: linkPublico(p) });
+    StoryGen.abrir(p, { loja: SP.lojaDe(p), link: linkPublico(p) }, gerar || null);
   }
   $("lista-adm").addEventListener("click", function(e){
     var b = e.target.closest("button"); if (!b) return;

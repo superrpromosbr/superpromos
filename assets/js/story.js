@@ -274,6 +274,18 @@
 
   /* ---------- STORY 1080x1920 ---------- */
   function storyPromo(c, loja) {
+    if (atual.loja === "amazon" && !atual.api) { // Amazon: preço só da API oficial. Sem preço da API, o story sai sem preço.
+      cartaoFoto(c, 470, 520, loja);
+      var y0 = titulo(c, atual.titulo, 1074, 52, 3, "#fff"), yb = Math.max(1250, y0 + 20);
+      c.save(); c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 26; c.shadowOffsetY = 10;
+      c.fillStyle = COR.amarelo; redondo(c, 72, yb - 8, 936, 236, 50); c.fill(); c.restore();
+      c.fillStyle = COR.vermelho; redondo(c, 80, yb, 920, 220, 44); c.fill();
+      var t1 = "VEJA O PREÇO", tam = caber(c, t1, 96, 820, function (t) { return t + "px " + FONTE_NUM; });
+      c.fillStyle = "#fff"; c.font = tam + "px " + FONTE_NUM; c.fillText(t1, W / 2, yb + 112);
+      c.fillStyle = COR.amarelo; c.font = "800 40px " + FONTE; c.fillText("atualizado no link ↓", W / 2, yb + 178);
+      rodape(c, yb + 300, "Preço e disponibilidade sujeitos a alteração.");
+      return;
+    }
     var d = dadosPreco();
     cartaoFoto(c, 470, 470, loja);
     if (d.temDe && d.pct >= 1) selo(c, 912, 868, "-" + d.pct + "%", "OFF");
@@ -486,7 +498,7 @@
   function validar() {
     if (atual.tipo === "cupom") {
       if (!$("sm-codigo").value.trim() || !$("sm-valor").value.trim()) { $("sm-msg").innerHTML = '<span class="alerta">Preencha o código e o desconto do cupom.</span>'; return false; }
-    } else if (isNaN(paraNumero($("sm-preco").value))) { $("sm-msg").innerHTML = '<span class="alerta">Digite o preço que está na loja agora.</span>'; $("sm-preco").focus(); return false; }
+    } else if (atual.loja !== "amazon" && isNaN(paraNumero($("sm-preco").value))) { $("sm-msg").innerHTML = '<span class="alerta">Digite o preço que está na loja agora.</span>'; $("sm-preco").focus(); return false; }
     if (!$("sm-quando").value.trim()) { $("sm-msg").innerHTML = '<span class="alerta">Preencha a data e hora em que conferiu.</span>'; return false; }
     return true;
   }
@@ -528,13 +540,16 @@
     $("sm-titulo").textContent = cupom ? "📣 Gerar conteúdo do cupom" : "📣 Gerar conteúdo da promoção";
     $("sm-produto").textContent = p.titulo + " · " + (LOJAS[atual.loja] || LOJAS.amazon).nome;
     $("sm-preco").value = p.preco ? soNumero(p.preco) : ""; $("sm-de").value = ""; $("sm-forma").value = "";
+    var amz = atual.loja === "amazon" && !cupom;
+    $("sm-preco").readOnly = amz; $("sm-de").readOnly = amz;
+    if (amz) { $("sm-preco").value = ""; $("sm-de").value = ""; }
     $("sm-codigo").value = p.cupom || ""; $("sm-valor").value = p.cupomDesconto || ""; $("sm-regras").value = p.cupomRegras || "";
     $("sm-quando").value = quandoTxt(new Date());
     if (p.precoManual && !cupom) { // preço digitado no painel (Mercado Livre, Shopee, Magalu)
       $("sm-preco").value = String(p.precoManual).replace(".", ","); $("sm-de").value = p.precoManualDe ? String(p.precoManualDe).replace(".", ",") : "";
       if (p.precoManualEm) $("sm-quando").value = quandoTxt(new Date(p.precoManualEm));
     }
-    $("sm-origem").textContent = (p.precoManual && !cupom) ? "Preço digitado no painel (consultado em " + $("sm-quando").value + "). Confira se ainda está igual na loja." : cupom ? "Confira o cupom na loja antes de postar." : "Digite o preço e o “De” que aparecem na loja agora.";
+    $("sm-origem").textContent = amz ? "Amazon: o preço vem só da API oficial (regra do programa). Buscando…" : (p.precoManual && !cupom) ? "Preço digitado no painel (consultado em " + $("sm-quando").value + "). Confira se ainda está igual na loja." : cupom ? "Confira o cupom na loja antes de postar." : "Digite o preço e o “De” que aparecem na loja agora.";
     $("sm-msg").textContent = "";
     gerar = gerar || {};
     $("g-story").checked = !!gerar.story; $("g-post").checked = !!gerar.post; $("g-prompt").checked = !!gerar.prompt;
@@ -542,7 +557,7 @@
     foto = null; fotoUrl = "";
     modal.scrollTop = 0;
     var auto = !!(gerar.story || gerar.post || gerar.prompt);
-    function prontoParaGerar() { if (auto && (!(gerar.story || (gerar.post && !semPrecoNoPost())) || !isNaN(paraNumero($("sm-preco").value)) || cupom)) { gerados = { story: !!gerar.story, post: !!gerar.post, prompt: !!gerar.prompt }; mostrarSaidas(); } desenhar(); }
+    function prontoParaGerar() { if (auto && (!(gerar.story || (gerar.post && !semPrecoNoPost())) || !isNaN(paraNumero($("sm-preco").value)) || cupom || atual.loja === "amazon")) { gerados = { story: !!gerar.story, post: !!gerar.post, prompt: !!gerar.prompt }; mostrarSaidas(); } desenhar(); }
     // Amazon com API: preço, "De" e % vêm sozinhos
     var esperaApi = Promise.resolve();
     if (atual.loja === "amazon" && p.asin) {
@@ -559,6 +574,7 @@
           $("sm-quando").value = quandoTxt(j.atualizadoEm ? new Date(j.atualizadoEm) : new Date());
           $("sm-origem").textContent = "✓ Preço" + (it.precoAntigo ? ", preço anterior e desconto" : "") + " vieram da API da Amazon (" + $("sm-quando").value + ").";
         }
+        if (!it.preco && !cupom) $("sm-origem").textContent = "A API da Amazon não informou preço para este produto agora: o story sai com “Veja o preço no link” (sem preço).";
         return esperaFoto;
       }).catch(function () {});
     }
